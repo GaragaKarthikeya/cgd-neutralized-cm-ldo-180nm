@@ -585,40 +585,51 @@ def build_deck():
     add_header_footer(sl20, 'Open-Source Deliverables: IEEE Report, LTspice Schematic, Workbook & GitHub',
                       '05 DELIVERABLES', f'20 / {N_CORE}')
 
-    # Left Column (Portrait): Real rendered Page 1 of report/report.pdf
-    lx, lw = Inches(0.55), Inches(3.52)
-    add_textbox(sl20, lx, Inches(1.04), lw, Inches(0.26),
-                '01 · IEEE Technical Report (7 pp.)', size=10.0, bold=True, color=C_PINE)
-    add_rect(sl20, lx, Inches(1.32), lw, Inches(4.52), C_WHITE, line_rgb=C_RULE, line_pt=1.0)
-    place_picture_fit(sl20, JRN / 'deliv_report_p1.png', lx + Inches(0.05), Inches(1.36), lw - Inches(0.10), Inches(4.44))
-    add_textbox(sl20, lx, Inches(5.88), lw, Inches(0.26),
-                'report/report.pdf  ·  LaTeX + TikZ + auto tables', size=8.2, color=C_SUB, align=PP_ALIGN.CENTER)
+    # Column 1 (Portrait): Real rendered Page 1 of report/report.pdf
+    c1x, c1w = Inches(0.55), Inches(3.40)
+    add_textbox(sl20, c1x, Inches(1.04), c1w, Inches(0.26),
+                '01 · IEEE Technical Report (7 pp.)', size=9.8, bold=True, color=C_PINE)
+    add_rect(sl20, c1x, Inches(1.32), c1w, Inches(4.56), C_WHITE, line_rgb=C_RULE, line_pt=1.0)
+    place_picture_fit(sl20, JRN / 'deliv_report_p1.png', c1x + Inches(0.05), Inches(1.36), c1w - Inches(0.10), Inches(4.48))
+    add_textbox(sl20, c1x, Inches(5.90), c1w, Inches(0.24),
+                'report/report.pdf  ·  LaTeX + TikZ', size=8.2, color=C_SUB, align=PP_ALIGN.CENTER)
 
-    # Right Side — Top (Wide Panoramic): Actual 51-Element LTspice Schematic (design/NCM_LDO.asc)
-    rx, rw = Inches(4.30), Inches(8.48)
-    add_textbox(sl20, rx, Inches(1.04), rw, Inches(0.26),
-                '02 · Verified 51-Element LTspice Schematic  (design/NCM_LDO.asc · 0 netlist mismatches)',
-                size=10.0, bold=True, color=C_PINE)
-    add_rect(sl20, rx, Inches(1.32), rw, Inches(2.06), C_STONE, line_rgb=C_RULE, line_pt=1.0)
-    place_picture_fit(sl20, JRN / 'deliv_ltspice_asc.png', rx + Inches(0.04), Inches(1.35), rw - Inches(0.08), Inches(2.00))
+    # Column 2 (Center, Wide 16:9): LTspice Schematic (Top) + gm/Id Workbook (Bottom)
+    c2x, c2w = Inches(4.18), Inches(4.52)
+    add_textbox(sl20, c2x, Inches(1.04), c2w, Inches(0.26),
+                '02 · 51-Element LTspice Schematic (design/NCM_LDO.asc)', size=9.8, bold=True, color=C_PINE)
+    add_rect(sl20, c2x, Inches(1.32), c2w, Inches(2.40), C_STONE, line_rgb=C_RULE, line_pt=1.0)
+    place_picture_fit(sl20, JRN / 'deliv_ltspice_asc.png', c2x + Inches(0.03), Inches(1.35), c2w - Inches(0.06), Inches(2.34))
 
-    # Right Side — Bottom Left: Live gm/Id Excel Workbook
-    bx1, bw1 = rx, Inches(4.20)
-    add_textbox(sl20, bx1, Inches(3.48), bw1, Inches(0.26),
-                '03 · gm/Id Design Sheet (Hand vs. SPICE)', size=10.0, bold=True, color=C_PINE)
-    add_rect(sl20, bx1, Inches(3.76), bw1, Inches(2.38), C_WHITE, line_rgb=C_RULE, line_pt=1.0)
-    place_picture_fit(sl20, JRN / 'deliv_xlsx_preview.png', bx1 + Inches(0.03), Inches(3.79), bw1 - Inches(0.06), Inches(2.32))
+    add_textbox(sl20, c2x, Inches(3.80), c2w, Inches(0.24),
+                '03 · gm/Id Design Sheet (Hand vs. LTspice)', size=9.8, bold=True, color=C_PINE)
+    add_rect(sl20, c2x, Inches(4.06), c2w, Inches(2.08), C_WHITE, line_rgb=C_RULE, line_pt=1.0)
+    place_picture_fit(sl20, JRN / 'deliv_xlsx_preview.png', c2x + Inches(0.03), Inches(4.08), c2w - Inches(0.06), Inches(2.04))
 
-    # Right Side — Bottom Right: Actual Public GitHub Repository Page
-    bx2, bw2 = Inches(8.70), Inches(4.08)
-    add_textbox(sl20, bx2, Inches(3.48), bw2, Inches(0.26),
-                '04 · Public Repo · cgd-neutralized-cm-ldo-180nm', size=10.0, bold=True, color=C_PINE)
-    add_rect(sl20, bx2, Inches(3.76), bw2, Inches(2.38), C_WHITE, line_rgb=C_RULE, line_pt=1.0)
-    place_picture_fit(sl20, JRN / 'deliv_github.png', bx2 + Inches(0.04), Inches(3.79), bw2 - Inches(0.08), Inches(2.32))
+    # Column 3 (Right): Live GitHub Repo Screenshot (Top) + Single-Source Proof Card (Bottom)
+    c3x, c3w = Inches(8.92), Inches(3.86)
+    add_textbox(sl20, c3x, Inches(1.04), c3w, Inches(0.26),
+                '04 · Public Repo · cgd-neutralized-cm-ldo-180nm', size=9.8, bold=True, color=C_PINE)
+    add_rect(sl20, c3x, Inches(1.32), c3w, Inches(2.74), C_WHITE, line_rgb=C_RULE, line_pt=1.0)
+    place_picture_fit(sl20, JRN / 'deliv_github.png', c3x + Inches(0.04), Inches(1.35), c3w - Inches(0.08), Inches(2.68))
+
+    add_rect(sl20, c3x, Inches(4.18), c3w, Inches(1.96), C_STONE, line_rgb=C_RULE, line_pt=0.9)
+    add_rect(sl20, c3x, Inches(4.18), Inches(0.06), Inches(1.96), C_PINE)
+    add_textbox(sl20, c3x + Inches(0.16), Inches(4.28), c3w - Inches(0.24), Inches(0.26),
+                'Single-Source Reproducible Flow (sim/)', size=9.8, bold=True, color=C_INK)
+    add_textbox(sl20, c3x + Inches(0.16), Inches(4.56), c3w - Inches(0.24), Inches(0.88),
+                'design.py  →  spec_check.py  →  all deliverables\n'
+                'check_schematic.py: 51 elem · 0 mismatches · OK\n'
+                'Zero hand-copied numbers — 100% LTspice-verified.',
+                size=8.4, color=C_SUB)
+    add_rect(sl20, c3x + Inches(0.14), Inches(5.52), c3w - Inches(0.26), Inches(0.46), C_PINE)
+    add_textbox(sl20, c3x + Inches(0.14), Inches(5.52), c3w - Inches(0.26), Inches(0.46),
+                'github.com/GaragaKarthikeya/cgd-neutralized-cm-ldo-180nm',
+                size=7.9, bold=True, color=C_WHITE, align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE)
 
     add_takeaway(sl20, 'Single-Source Reproducibility:',
                  'All four artifacts — report.pdf, 51-element NCM_LDO.asc, NCM_LDO_Design.xlsx, and ablation scripts — build from sim/design.py at github.com/GaragaKarthikeya/cgd-neutralized-cm-ldo-180nm.')
-    add_notes(sl20, "DELIVERABLES (~35 s): Show all 4 real deliverables live on screen — the compiled 7-page IEEE PDF, the exact 51-element LTspice .asc schematic (0 mismatches), the hand-vs.-SPICE Excel workbook, and the public GitHub repository.")
+    add_notes(sl20, "DELIVERABLES (~35 s): Show all 4 real deliverables live on screen — the compiled 7-page IEEE PDF, the cleanly framed 2-row 51-element LTspice .asc schematic (0 mismatches), the hand-vs.-SPICE Excel workbook, and the public GitHub repository.")
 
     # =========================================================================
     # SLIDE 21: References (Clean IEEE Format)

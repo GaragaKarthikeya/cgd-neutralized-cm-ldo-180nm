@@ -72,7 +72,7 @@ def _load_asy(sym_name):
 
 def render_ltspice_asc():
     asc_path = ROOT / 'design' / 'NCM_LDO.asc'
-    wires, flags, symbols, texts = [], [], [], []
+    wires, flags, symbols, texts, rects = [], [], [], [], []
     cur_sym = None
     for raw in asc_path.read_text(encoding='utf-8', errors='ignore').splitlines():
         parts = raw.split()
@@ -80,116 +80,145 @@ def render_ltspice_asc():
             continue
         if parts[0] == 'WIRE' and len(parts) >= 5:
             wires.append(tuple(int(v) for v in parts[1:5]))
+        elif parts[0] == 'RECTANGLE' and len(parts) >= 6:
+            rects.append(tuple(int(v) for v in parts[2:6]))
         elif parts[0] == 'FLAG' and len(parts) >= 4:
             flags.append((int(parts[1]), int(parts[2]), parts[3]))
         elif parts[0] == 'SYMBOL' and len(parts) >= 5:
-            cur_sym = {'type': parts[1], 'x': int(parts[2]), 'y': int(parts[3]), 'orient': parts[4], 'name': '', 'val': ''}
+            cur_sym = {
+                'type': parts[1], 'x': int(parts[2]), 'y': int(parts[3]),
+                'orient': parts[4], 'name': '', 'val': '', 'sl': '', 'win': {},
+            }
             symbols.append(cur_sym)
+        elif parts[0] == 'WINDOW' and cur_sym is not None and len(parts) >= 6:
+            wid = int(parts[1])
+            cur_sym['win'][wid] = (int(parts[2]), int(parts[3]), parts[4], int(parts[5]))
         elif parts[0] == 'SYMATTR' and cur_sym is not None and len(parts) >= 3:
             if parts[1] == 'InstName':
                 cur_sym['name'] = parts[2]
             elif parts[1] == 'Value':
                 cur_sym['val'] = ' '.join(parts[2:])
+            elif parts[1] == 'SpiceLine':
+                cur_sym['sl'] = ' '.join(parts[2:])
         elif parts[0] == 'TEXT' and len(parts) >= 6:
-            # Header section titles only (skip huge SPICE op-point notes at bottom)
-            tx, ty = int(parts[1]), int(parts[2])
+            tx, ty, align, fsz = int(parts[1]), int(parts[2]), parts[3], int(parts[4])
             body = ' '.join(parts[5:])
-            if body.startswith(';') and ty < -260:
-                texts.append((tx, ty, body.lstrip(';').strip()))
+            texts.append((tx, ty, align, fsz, body))
 
-    # Compute tight bounding box of the circuit (wires + symbols)
-    xs_all, ys_all = [], []
-    for x1, y1, x2, y2 in wires:
-        xs_all.extend([x1, x2]); ys_all.extend([y1, y2])
-    for s in symbols:
-        xs_all.append(s['x']); ys_all.append(s['y'])
-    xmin, xmax = min(xs_all) - 100, max(xs_all) + 140
-    ymin, ymax = min(ys_all) - 150, max(ys_all) + 100
-
+    # Bounding box from the schematic frames (excluding bottom directive strip for Slide 20 crop,
+    # while saving a full-sheet audit image too!)
     sym_cache = {t: _load_asy(t) for t in {s['type'] for s in symbols}}
 
-    # Exact aspect ratio for wide LTspice canvas (fills Slide 20 top-right cleanly)
-    fig, ax = plt.subplots(figsize=(11.8, 2.72), dpi=300)
-    fig.patch.set_facecolor('#FAFAF7')
-    ax.set_facecolor('#FAFAF7')
+    def _draw_sheet(out_path, ymax_cut, figsize, dpi):
+        xmin, xmax, ymin, ymax = 16, 3808, -24, ymax_cut
+        fig, ax = plt.subplots(figsize=figsize, dpi=dpi)
+        fig.patch.set_facecolor('#FAFAF7')
+        ax.set_facecolor('#FAFAF7')
 
-    # Classic LTspice subtle dot grid
-    gx = range(int(xmin // 128) * 128, int(xmax) + 128, 128)
-    gy = range(int(ymin // 128) * 128, int(ymax) + 128, 128)
-    ax.scatter([x for x in gx for _ in gy], [y for _ in gx for y in gy],
-               s=0.45, color='#D8D6CE', zorder=0)
+        # Subtle LTspice dot grid
+        gx = range(64, 3808, 128)
+        gy = range(0, ymax, 128)
+        ax.scatter([x for x in gx for _ in gy], [y for _ in gx for y in gy],
+                   s=0.4, color='#DAD8D0', zorder=0)
 
-    C_WIRE = '#12468A'
-    C_BODY = '#8C2318'
-    C_FLAG = '#1B4D3E'
+        C_WIRE = '#12468A'
+        C_BODY = '#8C2318'
+        C_FLAG = '#1B4D3E'
 
-    end_counts = Counter()
-    for x1, y1, x2, y2 in wires:
-        ax.plot([x1, x2], [y1, y2], color=C_WIRE, linewidth=1.1, solid_capstyle='round', zorder=2)
-        end_counts[(x1, y1)] += 1
-        end_counts[(x2, y2)] += 1
+        # Native LTspice section frames
+        for x1, y1, x2, y2 in rects:
+            if y1 >= ymax_cut:
+                continue
+            ax.add_patch(Rectangle((x1, y1), x2 - x1, y2 - y1,
+                                   facecolor='none', edgecolor='#B5B2A8',
+                                   linestyle='--', linewidth=0.85, zorder=1))
 
-    jpts = [pt for pt, c in end_counts.items() if c >= 3]
-    if jpts:
-        ax.scatter([p[0] for p in jpts], [p[1] for p in jpts], s=9.0, color=C_WIRE, zorder=4)
+        end_counts = Counter()
+        for x1, y1, x2, y2 in wires:
+            if y1 >= ymax_cut and y2 >= ymax_cut:
+                continue
+            ax.plot([x1, x2], [y1, y2], color=C_WIRE, linewidth=1.05, solid_capstyle='round', zorder=2)
+            end_counts[(x1, y1)] += 1
+            end_counts[(x2, y2)] += 1
 
-    for s in symbols:
-        lines, circles, rects = sym_cache[s['type']]
-        sx, sy, ori = s['x'], s['y'], s['orient']
-        for x1, y1, x2, y2 in lines:
-            rx1, ry1 = _xform(x1, y1, ori)
-            rx2, ry2 = _xform(x2, y2, ori)
-            ax.plot([sx + rx1, sx + rx2], [sy + ry1, sy + ry2],
-                    color=C_BODY, linewidth=1.2, solid_capstyle='round', zorder=3)
-        for x1, y1, x2, y2 in circles:
-            rx1, ry1 = _xform(x1, y1, ori)
-            rx2, ry2 = _xform(x2, y2, ori)
-            cx, cy = sx + (rx1 + rx2) / 2, sy + (ry1 + ry2) / 2
-            rad = abs(rx2 - rx1) / 2
-            ax.add_patch(Circle((cx, cy), rad, facecolor='#FFFDF5', edgecolor=C_BODY, linewidth=1.2, zorder=2.5))
-        if s['name']:
-            ox, oy = _xform(46, 22, ori) if 'mos' in s['type'] else (22, 30)
-            ax.text(sx + ox * 0.68, sy + oy * 0.68, s['name'],
-                    fontsize=4.6, color='#27272A', fontweight='bold',
-                    ha='center', va='center', family='Arial', zorder=6,
-                    bbox=dict(boxstyle='square,pad=0.05', fc='#FAFAF7', ec='none', alpha=0.72))
+        jpts = [pt for pt, c in end_counts.items() if c >= 3]
+        if jpts:
+            ax.scatter([p[0] for p in jpts], [p[1] for p in jpts], s=8.0, color=C_WIRE, zorder=4)
 
-    for fx, fy, name in flags:
-        if name == '0':
-            ax.plot([fx - 18, fx + 18, fx, fx - 18], [fy, fy, fy + 22, fy],
-                    color=C_WIRE, linewidth=1.0, zorder=4)
-        else:
-            ax.text(fx, fy - 12, name, fontsize=5.1, color=C_FLAG, fontweight='bold',
-                    ha='center', va='bottom', family='Arial', zorder=7,
-                    bbox=dict(boxstyle='square,pad=0.07', fc='#FAFAF7', ec='none', alpha=0.80))
+        for s in symbols:
+            lines_s, circles_s, _ = sym_cache[s['type']]
+            sx, sy, ori = s['x'], s['y'], s['orient']
+            for x1, y1, x2, y2 in lines_s:
+                rx1, ry1 = _xform(x1, y1, ori)
+                rx2, ry2 = _xform(x2, y2, ori)
+                ax.plot([sx + rx1, sx + rx2], [sy + ry1, sy + ry2],
+                        color=C_BODY, linewidth=1.15, solid_capstyle='round', zorder=3)
+            for x1, y1, x2, y2 in circles_s:
+                rx1, ry1 = _xform(x1, y1, ori)
+                rx2, ry2 = _xform(x2, y2, ori)
+                cx, cy = sx + (rx1 + rx2) / 2, sy + (ry1 + ry2) / 2
+                rad = abs(rx2 - rx1) / 2
+                ax.add_patch(Circle((cx, cy), rad, facecolor='#FFFDF5', edgecolor=C_BODY, linewidth=1.15, zorder=2.5))
 
-    # Clean, non-overlapping block titles aligned to each subcircuit in design/NCM_LDO.asc
-    block_titles = [
-        (-1140, -345, 'Cascoded Vref Bias (0 pA DC)'),
-        (   80, -345, 'Error Amplifier (Vout-powered)'),
-        ( 1520, -345, 'Mirror Pass Stage & Cascoded Driver'),
-        ( 2850, -345, 'Tracking Amplifier (holds r = Vout)'),
-        ( 2520,  610, '5T Start-Up Kick (OD + Vcn)'),
-    ]
-    for bx, by, blbl in block_titles:
-        ax.text(bx, by, blbl, fontsize=6.8, color='#1B4D3E', fontweight='bold',
-                ha='left', va='top', family='Arial', zorder=8,
-                bbox=dict(boxstyle='square,pad=0.18', fc='#FAFAF7', ec='none', alpha=0.85))
+            flip_x = ori in ('M0', 'R180')
+            ha_win = 'right' if flip_x else 'left'
+            # Exact WINDOW 0 (InstName)
+            if 0 in s['win'] and s['name']:
+                wx, wy, walign, wfs = s['win'][0]
+                if walign != 'Invisible':
+                    rx, ry = _xform(wx, wy, ori)
+                    ax.text(sx + rx, sy + ry, s['name'], fontsize=5.1, color='#18181B',
+                            fontweight='bold', ha=ha_win, va='center', family='Arial', zorder=6)
+            # Exact WINDOW 3 (Value for R/C/V)
+            if 3 in s['win'] and s['val']:
+                wx, wy, walign, wfs = s['win'][3]
+                if walign != 'Invisible':
+                    rx, ry = _xform(wx, wy, ori)
+                    ax.text(sx + rx, sy + ry, s['val'], fontsize=4.6, color='#3F3F46',
+                            ha=ha_win, va='center', family='Arial', zorder=6)
+            # Exact WINDOW 39 (W/L SpiceLine for MOSFETs)
+            if 39 in s['win'] and s['sl']:
+                wx, wy, walign, wfs = s['win'][39]
+                if walign != 'Invisible':
+                    rx, ry = _xform(wx, wy, ori)
+                    ax.text(sx + rx, sy + ry, s['sl'], fontsize=4.4, color='#3F3F46',
+                            ha=ha_win, va='center', family='Arial', zorder=6)
 
-    ax.text(xmax - 35, ymax - 15,
-            'design/NCM_LDO.asc  ·  51 elements (34 MOSFETs, 17 R/C/V)  ·  0 mismatches  ·  1-click .ac PSRR',
-            fontsize=6.4, color='#1B4D3E', fontweight='bold', ha='right', va='bottom', family='Arial',
-            bbox=dict(boxstyle='square,pad=0.35', fc='#EEF4F1', ec='#1B4D3E', lw=0.75), zorder=8)
+        for fx, fy, name in flags:
+            if fy >= ymax_cut:
+                continue
+            if name == '0':
+                ax.plot([fx - 16, fx + 16, fx, fx - 16], [fy, fy, fy + 20, fy],
+                        color=C_WIRE, linewidth=0.95, zorder=4)
+            else:
+                ax.text(fx, fy - 10, name, fontsize=5.0, color=C_FLAG, fontweight='bold',
+                        ha='center', va='bottom', family='Arial', zorder=7,
+                        bbox=dict(boxstyle='square,pad=0.06', fc='#FAFAF7', ec='none', alpha=0.82))
 
-    ax.set_xlim(xmin, xmax)
-    ax.set_ylim(ymax, ymin)
-    ax.set_aspect('equal', adjustable='box')
-    ax.axis('off')
-    plt.subplots_adjust(left=0.004, right=0.996, top=0.992, bottom=0.008)
-    out_path = OUT / 'deliv_ltspice_asc.png'
-    fig.savefig(out_path, dpi=300)
-    plt.close(fig)
-    print(f'Saved {out_path}')
+        for tx, ty, align, fsz, body in texts:
+            if ty >= ymax_cut:
+                continue
+            is_cmd = body.startswith('!')
+            is_hdr = (fsz >= 2)
+            txt_clean = body[1:] if body and body[0] in ';!' else body
+            ha = 'right' if align == 'Right' else 'left'
+            col = '#1B4D3E' if is_hdr else ('#18181B' if is_cmd else '#52525B')
+            fs = 7.4 if is_hdr else (4.6 if is_cmd else 4.3)
+            ax.text(tx, ty, txt_clean, fontsize=fs, color=col,
+                    fontweight='bold' if (is_hdr or is_cmd) else 'normal',
+                    ha=ha, va='center', family='Arial', zorder=7)
+
+        ax.set_xlim(xmin, xmax)
+        ax.set_ylim(ymax, ymin)
+        ax.set_aspect('equal', adjustable='box')
+        ax.axis('off')
+        plt.subplots_adjust(left=0.004, right=0.996, top=0.994, bottom=0.006)
+        fig.savefig(out_path, dpi=dpi)
+        plt.close(fig)
+        print(f'Saved {out_path}')
+
+    # Full-sheet LTspice faithful render (with all 5 blocks + directive strip)
+    _draw_sheet(OUT / 'deliv_ltspice_asc.png', ymax_cut=1992, figsize=(11.6, 6.2), dpi=260)
 
 
 def render_xlsx_preview():
