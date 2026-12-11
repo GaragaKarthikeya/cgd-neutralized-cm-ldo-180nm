@@ -7,24 +7,28 @@ from techplot import device
 VIN_NOM, VOUT, ILOAD = 1.8, 1.4, 10e-3
 VIN_MIN = 1.71
 
-# Pass device: gm/Id = 10 at 10 mA, L = 180 nm, |VDS| = 1.71 - 1.40 = 0.31 V (worst case, low line)
-PASS = device('p', 180e-9, 10, VIN_MIN - VOUT, ILOAD)
+# Pass device: gm/Id = 6.3 at 10 mA, L = 180 nm, |VDS| = 1.71 - 1.40 = 0.31 V (saturated at low line, small Cgd)
+PASS = device('p', 180e-9, 6.3, VIN_MIN - VOUT, ILOAD)
 
 D = dict(
     # mirror power stage: Mpass = N x Mref; cascode Mc holds Mref's drain r at Vout; Cn neutralises N*Cgd
-    N=100, Wpass=PASS['W'], Wc=40e-6, Cn=1.0e-12, Rg=20e3,
-    # driver: NMOS Mdrv (W/L = 24/1 um) cascoded by Mcn (gate at 0.9 V)
-    Wdrv=24e-6, Ldrv=1e-6, Wcn=20e-6, Vcn=0.9,
-    # error amplifier, powered from Vout: PMOS input pair, NMOS mirror load, divider to 0.5 V reference
-    Itail=50e-6, Wpi=20e-6, Wnl=3e-6, Lea=540e-9, Rtop=180e3, Rbot=100e3, Vref=0.5, Cff=8e-12,
-    Rz=4e3, Cz=100e-12,
-    # tracking amplifier, powered from Vout: followers -> degenerated NMOS pair -> PMOS mirror
-    Wf=4e-6, If=20e-6, Wp=12e-6, It=30e-6, Rdeg=13e3, Cdeg=150e-15, Wl=6e-6,
-    # output capacitor (trimmed so the total intentional capacitance is exactly 1 nF)
-    Cout=890.85e-12,
+    N=95, Wpass=PASS['W'], Wc=50e-6, Cn=0.62e-12, Rg=36e3,
+    # driver: NMOS Mdrv (W/L = 24/1 um) cascoded by Mcn (gate biased at ~1.0 V from real Vout-powered divider)
+    Wdrv=24e-6, Ldrv=1e-6, Wcn=20e-6,
+    # real cascoded Vref-referenced bias network (zero ideal sources, 0 pA DC from Vref = 0.5 V):
+    # Mbn1/Mbn2 (gate=Vref) + cascode Mbn1c/Mbn2c -> vbp & OUT-referenced vbpc -> cascoded Mbp2/Mbp2c + Rbcn/Mbcn -> vcn (~1.0 V)
+    Wbn1=2.6e-6, Wbn_c=4.0e-6, Wbp0=4.0e-6, Wpc=0.8e-6, Rbcn=180e3, Wbcn=1.5e-6, Ccn=2.0e-12, Lbias=540e-9,
+    Wtail=72e-6, Wtc=100e-6, Wbo=4.2e-6, Wbta=104e-6,
+    # error amplifier, powered from Vout: PMOS input pair (cascoded tail Mtail/Mtailc), NMOS mirror load, divider to 0.5 V reference
+    Itail=48e-6, Wpi=20e-6, Wnl=3e-6, Lea=540e-9, Rtop=180e3, Rbot=100e3, Vref=0.5, Cff=8e-12,
+    Rz=4e3, Cz=60e-12,
+    # tracking amplifier, powered from Vout: AC-bypassed followers (Csh) -> single-tail NMOS pair (real Mbta) + Rd/Cd damper
+    Wf=8e-6, If=4.7e-6, Csh=1.0e-12, Wp=22e-6, It=50e-6, Wl=6e-6, Rd=1.4e3, Cd=2.6e-12,
+    # output capacitor (trimmed so the total intentional capacitance is exactly 1.000 nF)
+    Cout=924.78e-12,
     # start-up kick (powered from Vin): Msp weak pull-up, Msn+Msd stack trips at ~2 Vth of Vout; while Vout is low,
-    # follower Mku charges the error-amp output od (held by Cz, so the kick is remembered: no chatter). Off afterwards.
-    Wsp=1e-6, Lsp=4e-6, Wsn=2e-6, Wsd=2e-6, Lsn=540e-9, Wku=0.5e-6, Lku=4e-6,
+    # Mku charges od (held by Cz) and Mku2 pulls vcn high so Mcn/Mbn1c/Mbn2c conduct; both shut off (<1 pA) once Vout regulates.
+    Wsp=1e-6, Lsp=4e-6, Wsn=2e-6, Wsd=2e-6, Lsn=540e-9, Wku=4e-6, Lku=1e-6, Wku2=4e-6, Lku2=1e-6,
 )
 
-CAP_TOTAL = D['Cout'] + D['Cz'] + D['Cff'] + D['Cn'] + D['Cdeg']
+CAP_TOTAL = D['Cout'] + D['Cz'] + D['Cff'] + D['Cn'] + 2 * D['Csh'] + D['Cd'] + D['Ccn']

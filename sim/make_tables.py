@@ -19,7 +19,7 @@ def results():
         ('Line regulation (10 mA)', '--', f"{S['line_reg_mV']:.2f} mV", '--'),
         ('Load regulation 8$\\to$10 / 0$\\to$10 mA', '--', f"{S['load_reg_8_10_mV']:.2f} / {S['load_reg_0_10_mV']:.1f} mV", '--'),
         ('Dropout at 10 mA', r'$\le$300 mV', f"{S['dropout_mV']:.0f} mV", ok),
-        (r'Worst PSRR, 10 Hz--10 GHz\textsuperscript{a}', r'$\le-30$ dB', f"{S['psrr_worst_dB']:.1f} dB", ok),
+        (r'Worst PSRR, 10 Hz--10 GHz\textsuperscript{a}', r'$\le-40$ dB', f"{S['psrr_worst_dB']:.1f} dB", ok),
         ('DC loop gain, 0--10 mA', '--', f"{S['loop_gain_dB'][0]:.0f}--{S['loop_gain_dB'][1]:.0f} dB", '--'),
         ('Error-amplifier DC gain', '--', f"{S['ea_gain_dB'][0]:.1f}--{S['ea_gain_dB'][1]:.1f} dB", '--'),
         ('Loop crossover at 10 mA', '--', f"{min(S['fu_10mA_MHz']):.1f} MHz", '--'),
@@ -58,8 +58,9 @@ Parameter & Target & NCM-LDO & Status \\
 
 def sizing():
     role = dict(Mpass='Pass device', Mref='Mirror reference', Mc='Cascode ($r=V_{\\rm OUT}$)', Mcn='Driver cascode',
-                Mdrv='Driver', Mpi1='EA input pair', Mnl1='EA mirror load', Mfo='Follower ($V_{\\rm OUT}$)',
-                Mfr='Follower ($r$)', M1='Tracking pair', Ml1='Tracking load')
+                Mdrv='Driver', Mpi1='EA input pair', Mnl1='EA mirror load', Mtail='EA tail mirror',
+                Mfo='Follower ($V_{\\rm OUT}$)', Mfr='Follower ($r$)', M1='Tracking pair', Ml1='Tracking load',
+                Mbn0='Bias master (NMOS)', Mbp0='Bias mirror (PMOS)', Mbo='Follower bias ($2\\times$)', Mbta='Tracking tail mirror')
     devs = {m['name']: m for m in devices()}
     rows = []
     for n, r in role.items():
@@ -69,12 +70,14 @@ def sizing():
         sym = n.replace('M', 'M$_{', 1) + '}$' if n != 'M1' else 'M$_{1,2}$'
         sym = {'Mpi1': 'M$_{\\rm PI1,2}$', 'Mnl1': 'M$_{\\rm NL1,2}$', 'Ml1': 'M$_{\\rm L1,2}$', 'Mpass': 'M$_{\\rm PASS}$',
                'Mref': 'M$_{\\rm REF}$', 'Mc': 'M$_{\\rm C}$', 'Mcn': 'M$_{\\rm CN}$', 'Mdrv': 'M$_{\\rm DRV}$',
-               'Mfo': 'M$_{\\rm FO}$', 'Mfr': 'M$_{\\rm FR}$'}.get(n, sym)
+               'Mfo': 'M$_{\\rm FO}$', 'Mfr': 'M$_{\\rm FR}$', 'Mtail': 'M$_{\\rm TAIL}$',
+               'Mbn0': 'M$_{\\rm BN0,1}$', 'Mbp0': 'M$_{\\rm BP0}$', 'Mbo': 'M$_{\\rm BO,BR}$',
+               'Mbta': 'M$_{\\rm BTA}$'}.get(n, sym)
         Id = f"{m['Id']*1e3:.2f} mA" if m['Id'] > 1e-3 else f"{m['Id']*1e6:.1f} $\\mu$A"
         rows.append(f"{sym} & {r} & {W} / {L} & {Id} & {m['gm_id']:.1f} & {m['gmro']:.0f} \\\\")
     rows.append(r'\midrule')
     for n, sym, r in (('Msp', 'M$_{\\rm SP}$', 'Start-up detector'), ('Msn', 'M$_{\\rm SN,SD}$', 'Start-up detector'),
-                      ('Mku', 'M$_{\\rm KU}$', 'Start-up kick')):
+                      ('Mku', 'M$_{\\rm KU}$', 'Start-up kick (OD)'), ('Mku2', 'M$_{\\rm KU2}$', 'Start-up kick ($V_{\\rm CN}$)')):
         m = devs[n]
         L = m['L'].replace('n', ' nm').replace('u', ' $\\mu$m')
         Id = f"{m['Id']*1e9:.0f} nA" if m['Id'] > 1e-9 else 'off'
@@ -100,8 +103,10 @@ def budget():
     devs = {m['name']: m for m in devices()}
     irg = devs['Mref']['vgs'] / D['Rg']
     items = [('Mirror reference ($I_D/N$)', devs['Mref']['Id']), ('$R_G$ (gate pull-up)', irg),
-             ('Error-amplifier tail', D['Itail']), ('Tracking followers (2$\\times$)', 2 * D['If']),
-             ('Tracking pair tails (2$\\times$)', 2 * D['It']), ('Feedback divider', 1.4 / (D['Rtop'] + D['Rbot'])),
+             ('Self-bias master ($2\\times$)', devs['Mbn0']['Id'] + devs['Mbn1']['Id']),
+             ('Error-amplifier tail', devs['Mtail']['Id']),
+             ('Tracking followers ($2\\times$)', devs['Mbo']['Id'] + devs['Mbr']['Id']),
+             ('Tracking pair tail', devs['Mbta']['Id']), ('Feedback divider', 1.4 / (D['Rtop'] + D['Rbot'])),
              ('Start-up detector', devs['Msp']['Id'])]
     rows = '\n'.join(f"{a} & {b*1e6:.1f} \\\\" for a, b in items)
     (OUT / 'budget.tex').write_text(r"""\begin{table}[!t]

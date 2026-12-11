@@ -11,13 +11,9 @@ import ncm
 
 def startup_netlist(tr=10e-6, load='R', vfin=1.8):
     n = ncm.netlist(1.8, 10e-3, ac=False)
-    up = "limit(V(vin)/1.2,0,1)"                       # bias generators reach full value once Vin > 1.2 V
+    up = "limit(V(vin)/1.2,0,1)"                       # Vref (0.5 V bandgap) reaches full value once Vin > 1.2 V
     n = n.replace("Vin vin 0 1.8", f"Vin vin 0 PWL(0 0 {tr} {vfin})")
     n = re.sub(r"Vref refd 0 (\S+)", lambda m: f"Bref refd 0 V={m[1]}*{up}", n)
-    n = re.sub(r"Vcn vcn 0 (\S+)", lambda m: f"Bcn vcn 0 V={m[1]}*{up}", n)
-    n = re.sub(r"Itail out tp (\S+)", lambda m: f"Btail out tp I={m[1]}*{up}*limit(V(out,tp)/0.1,0,1)", n)
-    for nm, nd in (('Ifo', 'os'), ('Ifr', 'rsh'), ('It1', 's1'), ('It2', 's2')):
-        n = re.sub(rf"{nm} {nd} 0 (\S+)", lambda m: f"B{nm[1:]} {nd} 0 I={m[1]}*{up}*limit(V({nd})/0.1,0,1)", n)
     ld = {'R': "RL out 0 140", 'I': "Bload out 0 I=10m*limit(V(out)/0.2,0,1)", 'none': ""}[load]
     return n.replace("Iload out 0 0.01", ld)
 

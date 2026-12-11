@@ -24,9 +24,13 @@ o = ncm.op(1.8, 10e-3)
 R['iq_uA'] = (-o['i(vin)'] - 10e-3) * 1e6
 R['op'] = {k: v for k, v in o.items() if k.startswith(('v(', 'id('))}
 
-# 3. Dropout at 10 mA: lowest Vin at which Vout is within 1 % of its 1.8 V value
-r = ncm.run('drop', ncm.netlist(1.8, 10e-3, ac=False) + ncm.NODESET + '\n.dc Vin 1.3 1.9 0.001\n')[0]
-vs, vv = r['v(vin)'].real, r['v(out)'].real
+# 3. Dropout at 10 mA: lowest Vin at which Vout is within 1 % of its 1.8 V value (compliant load, slow ramp-down from 1.9 V)
+nl_dr = ncm.netlist("PWL(0 1.9 10u 1.9 110u 1.35)", 10e-3, ac=False).replace(
+    "Iload out 0 0.01", "Bload out 0 I=10m*limit(V(out)/0.2,0,1)"
+)
+r = ncm.run('drop', nl_dr + ncm._seed(1.9, 10e-3) + '\n.tran 0 110u 0 50n\n')[0]
+m_dr = r['time'].real >= 10e-6
+vs, vv = r['v(vin)'].real[m_dr][::-1], r['v(out)'].real[m_dr][::-1]
 k = int(np.argmax(vv >= 0.99 * np.interp(1.8, vs, vv)))
 R['dropout_mV'], R['dropout_vin'] = (vs[k] - vv[k]) * 1e3, vs[k]
 

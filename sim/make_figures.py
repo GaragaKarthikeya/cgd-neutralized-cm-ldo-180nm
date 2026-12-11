@@ -45,8 +45,8 @@ def fig_conventional():
     f, h = ncm.psrr(1.8, 10e-3); fc, hc = conventional.psrr(1.8, 10e-3)
     fig, ax = plt.subplots(figsize=(3.45, 2.05))
     ax.semilogx(fc, db(hc), label='Conventional LDO (100 uA, 839 pF)'.replace('uA', r'$\mu$A'), **STYLE[1])
-    ax.semilogx(f, db(h), label=r'NCM-LDO (289 $\mu$A, 1 nF)', **STYLE[0])
-    ax.axhline(-30, **LIM); ax.set(xlim=(10, 1e10), ylim=(-90, 5), xlabel='Frequency (Hz)', ylabel='PSRR (dB)')
+    ax.semilogx(f, db(h), label=r'NCM-LDO (298 $\mu$A, 1 nF)', **STYLE[0])
+    ax.axhline(-40, **LIM); ax.set(xlim=(10, 1e10), ylim=(-90, 5), xlabel='Frequency (Hz)', ylabel='PSRR (dB)')
     top_legend(ax, 2); decorate(ax); save(fig, 'psrr_conventional')
 
 
@@ -61,7 +61,7 @@ def fig_envelope():
     ax.semilogx(f, env, label='12-point envelope', **STYLE[0])
     ax.semilogx(f, curves[(1.71, 10e-3, False)], label='1.71 V / 10 mA', **STYLE[1])
     ax.semilogx(f, curves[(1.89, 8e-3, False)], label='1.89 V / 8 mA', **STYLE[2])
-    ax.axhline(-30, **LIM); ax.set(xlim=(10, 1e10), ylim=(-90, -20), xlabel='Frequency (Hz)', ylabel='PSRR (dB)')
+    ax.axhline(-40, **LIM); ax.set(xlim=(10, 1e10), ylim=(-90, -25), xlabel='Frequency (Hz)', ylabel='PSRR (dB)')
     top_legend(ax, 3); decorate(ax); save(fig, 'psrr_envelope')
 
 
@@ -158,7 +158,8 @@ def fig_techplot():
             m = devs[nm]; W = float(m['W'].rstrip('u')) * 1e-6
             axs[0].plot(m['gm_id'], m['Id'] / W, 'o', color=st['color'], ms=3, mfc='w')
             axs[1].plot(m['gm_id'], m['gmro'], 'o', color=st['color'], ms=3, mfc='w')
-    axs[0].annotate('Mpass', (devs['Mpass']['gm_id'], devs['Mpass']['Id'] / 1223e-6), xytext=(13, 20), fontsize=6,
+    _wpass = float(devs['Mpass']['W'].rstrip('u')) * 1e-6
+    axs[0].annotate('Mpass', (devs['Mpass']['gm_id'], devs['Mpass']['Id'] / _wpass), xytext=(10, 28), fontsize=6,
                     arrowprops=dict(arrowstyle='-', lw=.5))
     axs[0].set(xlabel=r'$g_m/I_D$ (1/V)', ylabel=r'$I_D/W$ (A/m)', ylim=(0.05, 200))
     axs[1].set(xlabel=r'$g_m/I_D$ (1/V)', ylabel=r'$g_m r_o$ (V/V)', ylim=(0, 160))
