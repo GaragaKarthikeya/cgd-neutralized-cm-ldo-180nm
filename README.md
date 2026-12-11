@@ -84,6 +84,7 @@ New to the repo? Start with [`report/report.pdf`](report/report.pdf) or the 24-s
     ├── make_cover_hero.py   #   Generates Slide 1 / README hero PSRR plot
     ├── make_journey_figs.py #   Generates Slides 3–18 visual journey plots
     ├── make_backup_figs.py  #   Generates Backup B1–B3 plots (Cn sensitivity, bias trap, Bode)
+    ├── make_deliverables_preview.py # Renders report.pdf, NCM_LDO.asc & Excel previews for Slide 20
     └── make_slides.py       #   Builds the complete 24-slide PowerPoint presentation
 ```
 

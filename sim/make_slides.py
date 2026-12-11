@@ -578,46 +578,47 @@ def build_deck():
     add_notes(sl19, "SCORECARD: Summarize every closed spec and proactively present all 3 honest engineering limitations.")
 
     # =========================================================================
-    # SLIDE 20: Open-Source Deliverables & Reproducibility (GitHub + report.pdf)
+    # SLIDE 20: Visual Deliverables Gallery (Report, LTspice .asc, Excel & GitHub)
     # =========================================================================
     sl20 = prs.slides.add_slide(prs.slide_layouts[6])
     set_bg_white(sl20)
-    add_header_footer(sl20, 'Open-Source Deliverables & Full Reproducibility on GitHub',
+    add_header_footer(sl20, 'Open-Source Deliverables: IEEE Report, LTspice Schematic, Workbook & GitHub',
                       '05 DELIVERABLES', f'20 / {N_CORE}')
 
-    deliv = [
-        ('01 · IEEE Technical Report', 'report/report.pdf',
-         'Complete IEEE-format report (report.tex + circuitikz schematics + auto-generated tables & plots) documenting the full −40 dB real-bias design, derivations, 12-corner PSRR, and 18-case power-up.'),
-        ('02 · Verified LTspice Schematic', 'design/NCM_LDO.asc',
-         'Hand-laid 51-element transistor-level schematic (0 netlist mismatches, 0 split nets, 0 NC pins) with DC operating points printed directly on sheet — open in LTspice and run in one click.'),
-        ('03 · gm/Id Design Workbook', 'design_sheet/NCM_LDO_Design.xlsx',
-         'Step-by-step gm/Id sizing sheet comparing hand calculations, 180-nm techplot lookups, and simulated LTspice values with exact error % for every stage and current branch.'),
-        ('04 · Automated Verification & Ablation Suite', 'sim/ (design.py · spec_check.py · ablation.py)',
-         'Single-source Python + LTspice batch flow: design.py drives every netlist, schematic, table, figure, and slide — making every number 100% reproducible and easy for newcomers to explore.'),
-    ]
-    for idx, (hdr_d, path_d, desc_d) in enumerate(deliv):
-        col = idx % 2; row = idx // 2
-        dx = Inches(0.55 + col * 6.24)
-        dy = Inches(1.22 + row * 2.15)
-        dw = Inches(5.99); dh = Inches(1.92)
-        add_rect(sl20, dx, dy, dw, dh, C_STONE, line_rgb=C_RULE, line_pt=0.9)
-        add_rect(sl20, dx, dy, Inches(0.06), dh, C_PINE)
-        add_textbox(sl20, dx + Inches(0.22), dy + Inches(0.16), dw - Inches(0.36), Inches(0.32),
-                    hdr_d, size=12.5, bold=True, color=C_INK)
-        add_textbox(sl20, dx + Inches(0.22), dy + Inches(0.50), dw - Inches(0.36), Inches(0.28),
-                    path_d, size=9.8, bold=True, color=C_PINE)
-        add_textbox(sl20, dx + Inches(0.22), dy + Inches(0.84), dw - Inches(0.36), Inches(0.96),
-                    desc_d, size=9.3, color=C_SUB)
+    # Left Column (Portrait): Real rendered Page 1 of report/report.pdf
+    lx, lw = Inches(0.55), Inches(3.52)
+    add_textbox(sl20, lx, Inches(1.04), lw, Inches(0.26),
+                '01 · IEEE Technical Report (7 pp.)', size=10.0, bold=True, color=C_PINE)
+    add_rect(sl20, lx, Inches(1.32), lw, Inches(4.52), C_WHITE, line_rgb=C_RULE, line_pt=1.0)
+    place_picture_fit(sl20, JRN / 'deliv_report_p1.png', lx + Inches(0.05), Inches(1.36), lw - Inches(0.10), Inches(4.44))
+    add_textbox(sl20, lx, Inches(5.88), lw, Inches(0.26),
+                'report/report.pdf  ·  LaTeX + TikZ + auto tables', size=8.2, color=C_SUB, align=PP_ALIGN.CENTER)
 
-    # Clean GitHub banner strip
-    add_rect(sl20, Inches(0.55), Inches(5.55), Inches(12.23), Inches(0.56), C_WHITE, line_rgb=C_PINE, line_pt=1.0)
-    add_textbox(sl20, Inches(0.75), Inches(5.55), Inches(11.83), Inches(0.56),
-                'GitHub Repository (schematics, scripts, updated report.pdf, design sheet & slides):   github.com/GaragaKarthikeya/cgd-neutralized-cm-ldo-180nm',
-                size=10.5, bold=True, color=C_PINE, align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE)
+    # Right Side — Top (Wide Panoramic): Actual 51-Element LTspice Schematic (design/NCM_LDO.asc)
+    rx, rw = Inches(4.30), Inches(8.48)
+    add_textbox(sl20, rx, Inches(1.04), rw, Inches(0.26),
+                '02 · Verified 51-Element LTspice Schematic  (design/NCM_LDO.asc · 0 netlist mismatches)',
+                size=10.0, bold=True, color=C_PINE)
+    add_rect(sl20, rx, Inches(1.32), rw, Inches(2.06), C_STONE, line_rgb=C_RULE, line_pt=1.0)
+    place_picture_fit(sl20, JRN / 'deliv_ltspice_asc.png', rx + Inches(0.04), Inches(1.35), rw - Inches(0.08), Inches(2.00))
 
-    add_takeaway(sl20, 'For Newcomers & Review:',
-                 'Every figure, table, Excel formula, and schematic pin is generated from one source of truth (sim/design.py) — zero hand-copied numbers, zero drift between report and simulation.')
-    add_notes(sl20, "DELIVERABLES (~30 s): Highlight that everything — updated report.pdf, 51-element LTspice schematic, gm/Id Excel sheet, and automated verification/ablation scripts — is cleanly organized and reproducible on GitHub.")
+    # Right Side — Bottom Left: Live gm/Id Excel Workbook
+    bx1, bw1 = rx, Inches(4.20)
+    add_textbox(sl20, bx1, Inches(3.48), bw1, Inches(0.26),
+                '03 · gm/Id Design Sheet (Hand vs. SPICE)', size=10.0, bold=True, color=C_PINE)
+    add_rect(sl20, bx1, Inches(3.76), bw1, Inches(2.38), C_WHITE, line_rgb=C_RULE, line_pt=1.0)
+    place_picture_fit(sl20, JRN / 'deliv_xlsx_preview.png', bx1 + Inches(0.03), Inches(3.79), bw1 - Inches(0.06), Inches(2.32))
+
+    # Right Side — Bottom Right: Actual Public GitHub Repository Page
+    bx2, bw2 = Inches(8.70), Inches(4.08)
+    add_textbox(sl20, bx2, Inches(3.48), bw2, Inches(0.26),
+                '04 · Public Repo · cgd-neutralized-cm-ldo-180nm', size=10.0, bold=True, color=C_PINE)
+    add_rect(sl20, bx2, Inches(3.76), bw2, Inches(2.38), C_WHITE, line_rgb=C_RULE, line_pt=1.0)
+    place_picture_fit(sl20, JRN / 'deliv_github.png', bx2 + Inches(0.04), Inches(3.79), bw2 - Inches(0.08), Inches(2.32))
+
+    add_takeaway(sl20, 'Single-Source Reproducibility:',
+                 'All four artifacts — report.pdf, 51-element NCM_LDO.asc, NCM_LDO_Design.xlsx, and ablation scripts — build from sim/design.py at github.com/GaragaKarthikeya/cgd-neutralized-cm-ldo-180nm.')
+    add_notes(sl20, "DELIVERABLES (~35 s): Show all 4 real deliverables live on screen — the compiled 7-page IEEE PDF, the exact 51-element LTspice .asc schematic (0 mismatches), the hand-vs.-SPICE Excel workbook, and the public GitHub repository.")
 
     # =========================================================================
     # SLIDE 21: References (Clean IEEE Format)
