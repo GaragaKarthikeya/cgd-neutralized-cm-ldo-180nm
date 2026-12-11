@@ -1,44 +1,84 @@
-"""Forward-ablation study from baseline 5T-OTA LDO -> NCM-LDO.
+"""Forward-ablation study from Conventional 5T-OTA LDO -> Cgd-Neutralized Current-Mirror LDO.
 
-Runs LTspice for Stages 0..4 and generates paired (schematic + key plots) figures
-in ablation/ for presentation and deep understanding.
+Generates ISSCC / IEEE JSSC publication-grade figures (300 DPI) in ablation/:
+  - stage0_baseline.png        : Stage 0 — Conventional 5T-OTA LDO (3 pass-FET leakage paths)
+  - stage1_mirror.png          : Stage 1 — Current-mirror power stage (cancels gm path)
+  - stage2_vds_tracking.png    : Stage 2 — Regulated-cascode Vds tracking (cancels gds path)
+  - stage3a_neutralized.png    : Stage 3a — Capacitive Cgd neutralization (-31 dB floor)
+  - stage3b_floor_breaking.png : Stage 3b — Breaking the -40 dB floor at fixed 300 uA budget
+  - stage4_closure.png         : Stage 4 — Practical closure (Cff, Rg, cascoded real bias & start-up)
 """
-import pathlib
 import numpy as np
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-from matplotlib.patches import Polygon, Rectangle, FancyBboxPatch, Circle
-from matplotlib.ticker import LogLocator
+from matplotlib.patches import Polygon, Rectangle, Circle
+from matplotlib.ticker import LogLocator, MultipleLocator
 
 from spice import ROOT, run, db
 from design import D
-import conventional, ncm
+import conventional, ncm, startup
 
 OUT = ROOT / 'ablation'
 OUT.mkdir(exist_ok=True)
 
+# Bespoke editorial hardware palette (Deep Forest Pine + Muted Terracotta + Warm Charcoal)
+INK = '#18181B'
+SUB = '#52525B'
+GHOST = '#A1A1AA'
+GHOST2 = '#D4D4D8'
+GRID = '#E7E5E0'
+NAVY = '#1B4D3E'   # Primary accent: Deep Forest Pine (zero generic AI blue)
+RED = '#A63A2B'    # Secondary accent: Muted Terracotta / Oxblood
+TINT = '#F7F1EE'   # Subtle warm tint for uncorrected VCO band
+
 plt.rcParams.update({
     'font.family': 'sans-serif',
-    'font.sans-serif': ['DejaVu Sans', 'Arial'],
-    'font.size': 9,
-    'axes.labelsize': 9.5,
-    'axes.labelweight': 'bold',
-    'axes.titlesize': 10.5,
-    'axes.titleweight': 'bold',
-    'axes.linewidth': 0.9,
+    'font.sans-serif': ['Arial', 'Helvetica', 'DejaVu Sans'],
+    'mathtext.fontset': 'stixsans',
+    'font.size': 9.0,
+    'axes.edgecolor': INK,
+    'axes.linewidth': 0.8,
+    'axes.labelcolor': INK,
+    'axes.labelsize': 9.3,
+    'axes.titlesize': 9.8,
+    'xtick.color': INK,
+    'ytick.color': INK,
+    'xtick.labelsize': 8.3,
+    'ytick.labelsize': 8.3,
     'xtick.direction': 'in',
     'ytick.direction': 'in',
-    'legend.fontsize': 8,
-    'legend.framealpha': 0.95,
+    'xtick.major.width': 0.7,
+    'ytick.major.width': 0.7,
+    'xtick.minor.width': 0.45,
+    'ytick.minor.width': 0.45,
+    'legend.fontsize': 7.9,
+    'legend.frameon': False,
 })
 
 
+def style_axes(ax):
+    ax.spines['top'].set_visible(False)
+    ax.spines['right'].set_visible(False)
+    ax.spines['left'].set_color(INK)
+    ax.spines['bottom'].set_color(INK)
+
+
+def style_log(ax, xlim=(10, 1e10), ylim=(-92, 8)):
+    ax.set_xscale('log')
+    ax.set_xlim(*xlim)
+    ax.set_ylim(*ylim)
+    ax.xaxis.set_major_locator(LogLocator(base=10, numticks=12))
+    ax.yaxis.set_major_locator(MultipleLocator(20))
+    ax.grid(True, which='major', color=GRID, lw=0.55)
+    style_axes(ax)
+
+
 # ---------------------------------------------------------------------------
-# Stage 1 netlist: Plain 100x diode-connected mirror (no Mc, no tracking, no Cn)
+# LTspice netlists & simulation helpers for every ablation stage
 # ---------------------------------------------------------------------------
 def stage1_netlist(vin=1.8, load=10e-3, d=D):
-    ld = f"Iload out 0 {load}"
+    """Stage 1: Plain 1:N diode-connected current mirror (no Mc, no tracking amp, no Cn)."""
     s = [
         f"Vin vin 0 {vin} AC 1",
         f"Rtop out fbd {d['Rtop']}", f"Rbot fbd 0 {d['Rbot']}",
@@ -50,661 +90,762 @@ def stage1_netlist(vin=1.8, load=10e-3, d=D):
         f"Mnl2 od a2 0 0 nmos292p W={d['Wnl']*1e6:g}u L={d['Lea']*1e9:g}n",
         f"Rz od z {d['Rz']}", f"Cz z 0 {d['Cz']}",
         f"Mdrv dd od 0 0 nmos292p W={d['Wdrv']*1e6:g}u L={d['Ldrv']*1e6:g}u",
-        f"Mcn g vcn dd 0 nmos292p W={d['Wcn']*1e6:g}u L=540n", f"Vcn vcn 0 {d['Vcn']}",
-        # Plain diode-connected mirror: Mref drain tied directly to gate g
+        f"Mcn g vcn dd 0 nmos292p W={d['Wcn']*1e6:g}u L=540n", "Vcn vcn 0 1.0",
         f"Mref g g vin vin pmos292p W={d['Wpass']*1e6/d['N']:.3f}u L=180n",
         f"Mpass out g vin vin pmos292p W={d['Wpass']*1e6:.0f}u L=180n",
         f"Rg vin g {d['Rg']}",
-        ld, f"Co out 0 {d['Cout']}",
-        ".nodeset V(out)=1.401 V(g)=1.14 V(od)=0.64 V(tp)=1.07 V(a2)=0.64",
+        f"Iload out 0 {load}", f"Co out 0 {d['Cout']}",
+        ".nodeset V(out)=1.400 V(g)=1.05 V(od)=0.635 V(tp)=1.05 V(a2)=0.636",
         ".options numdgt=12",
     ]
     return '\n'.join(s) + '\n'
 
 
-def sim_stage0():
-    r = run('abl_s0', conventional.netlist(1.8, 10e-3) + '.ac dec 50 10 10G\n')[0]
-    f = r['frequency'].real
-    return f, r['v(out)'], r['v(g)']
+def stage3a_netlist(vin=1.8, load=10e-3):
+    """Stage 3a: Exact first-pass neutralized mirror LDO (commit a8b3ad7: gm/Id=10, Wpass=1223u, Cn=1.0pF, Rdeg=13k/Cdeg=150fF -> -31.3 dB floor)."""
+    s = [
+        f"Vin vin 0 {vin} AC 1",
+        "Rtop out fbd 180k", "Rbot fbd 0 100k", "Cff out fbd 8p", "Vref refd 0 0.5",
+        "Itail out tp 50u",
+        "Mpi1 a2 refd tp tp pmos292p W=20u L=540n",
+        "Mpi2 od fbd tp tp pmos292p W=20u L=540n",
+        "Mnl1 a2 a2 0 0 nmos292p W=3u L=540n",
+        "Mnl2 od a2 0 0 nmos292p W=3u L=540n",
+        "Rz od z 4k", "Cz z 0 100p",
+        "Mdrv dd od 0 0 nmos292p W=24u L=1u",
+        "Mcn g vcn dd 0 nmos292p W=20u L=540n", "Vcn vcn 0 0.9",
+        "Mc g gc r r pmos292p W=40u L=180n",
+        "Mref r g vin vin pmos292p W=12.23u L=180n",
+        "Mpass out g vin vin pmos292p W=1223u L=180n",
+        "Cn vin r 1.0p", "Rg vin g 20k",
+        # Original degenerated tracking amp (commit a8b3ad7)
+        "Mfo out out os 0 nmos292p W=4u L=180n", "Ifo os 0 20u",
+        "Mfr out r rsh 0 nmos292p W=4u L=180n", "Ifr rsh 0 20u",
+        "M1 d1 os s1 0 nmos292p W=12u L=180n", "M2 gc rsh s2 0 nmos292p W=12u L=180n",
+        "It1 s1 0 30u", "It2 s2 0 30u",
+        "Rdeg s1 s2 13k", "Cdeg s1 s2 150f",
+        "Ml1 d1 d1 out out pmos292p W=6u L=180n", "Ml2 gc d1 out out pmos292p W=6u L=180n",
+        f"Iload out 0 {load}", "Co out 0 890.85p",
+        ".nodeset V(out)=1.400 V(g)=1.14 V(r)=1.396 V(gc)=0.84 V(od)=0.64 V(tp)=1.07 V(a2)=0.64 V(d1)=0.74 V(s1)=0.22 V(s2)=0.22 V(dd)=0.25",
+        ".options numdgt=12",
+    ]
+    return '\n'.join(s) + '\n'
 
 
-def sim_stage1():
-    r = run('abl_s1', stage1_netlist(1.8, 10e-3) + '.ac dec 50 10 10G\n')[0]
-    f = r['frequency'].real
-    return f, r['v(out)'], r['v(g)']
+def run_all_sims():
+    print('  [0/6] Stage 0: Conventional 5T-OTA...')
+    r0 = run('abl_s0', conventional.netlist(1.8, 10e-3) + '.ac dec 50 10 10G\n')[0]
+    s0 = (r0['frequency'].real, r0['v(out)'], r0['v(g)'])
 
+    print('  [1/6] Stage 1: Plain 1:95 current mirror...')
+    r1 = run('abl_s1', stage1_netlist(1.8, 10e-3) + '.ac dec 50 10 10G\n')[0]
+    s1 = (r1['frequency'].real, r1['v(out)'], r1['v(g)'])
 
-def sim_stage2():
+    print('  [2/6] Stage 2: +Regulated cascode Vds tracking (Cn=0)...')
     d2 = {**D, 'Cn': 1e-18}
-    r = run('abl_s2', ncm.netlist(1.8, 10e-3, d=d2) + ncm.NODESET + '\n.ac dec 50 10 10G\n')[0]
-    f = r['frequency'].real
-    return f, r['v(out)'], r['v(g)'], r['v(r)']
+    r2 = run('abl_s2', ncm.netlist(1.8, 10e-3, d=d2) + ncm._seed(1.8, 10e-3, d=d2) + '\n.ac dec 50 10 10G\n')[0]
+    s2 = (r2['frequency'].real, r2['v(out)'], r2['v(g)'], r2['v(r)'])
 
+    print('  [3/6] Stage 3a: First-pass neutralization (-31 dB floor)...')
+    r3a = run('abl_s3a', stage3a_netlist(1.8, 10e-3) + '.ac dec 50 10 10G\n')[0]
+    s3a = (r3a['frequency'].real, r3a['v(out)'], r3a['v(g)'], r3a['v(r)'])
 
-def sim_stage3():
-    r = run('abl_s3', ncm.netlist(1.8, 10e-3, d=D) + ncm.NODESET + '\n.ac dec 50 10 10G\n')[0]
-    f = r['frequency'].real
-    return f, r['v(out)'], r['v(g)'], r['v(r)']
+    print('  [4/6] Stage 3b: Floor-breaking (-40 dB, 12-corner envelope)...')
+    r3b = run('abl_s3b', ncm.netlist(1.8, 10e-3, d=D) + ncm._seed(1.8, 10e-3, d=D) + '\n.ac dec 50 10 10G\n')[0]
+    f3b = r3b['frequency'].real
+    # 12-corner envelope for Stage 3b
+    env_curves = []
+    for vin in (1.71, 1.8, 1.89):
+        for ld in (8e-3, 10e-3, 'R175', 'R140'):
+            fc, hc = ncm.psrr(vin, ld, fmin=10, fmax=10e9, ppd=50, d=D)
+            env_curves.append(np.interp(np.log10(f3b), np.log10(fc), db(hc)))
+    env_max = np.max(env_curves, axis=0)
+    env_min = np.min(env_curves, axis=0)
+    s3b = (f3b, r3b['v(out)'], r3b['v(g)'], r3b['v(r)'], env_min, env_max)
 
-
-def sim_stage4():
-    # (a) Cff ablation: load step & noise
+    print('  [5/6] Stage 4: Cff, Rg, real cascoded bias & start-up...')
     d_nocff = {**D, 'Cff': 1e-18}
     t_with, y_with = ncm.load_step(1.8, d=D)
     t_no, y_no = ncm.load_step(1.8, d=d_nocff)
     fn_with, n_with = ncm.noise(1.8, 10e-3, d=D)
     fn_no, n_no = ncm.noise(1.8, 10e-3, d=d_nocff)
 
-    # (b) Rg ablation: crossover frequency & phase margin vs load at 1.71 V (clean convergence down to 10 uA)
-    d_norg = {**D, 'Rg': 1e9}
+    # Loop gain + PM across 0.01..10 mA with vs without Rg (1.71 V)
     loads = [10e-6, 30e-6, 0.1e-3, 0.3e-3, 1e-3, 3e-3, 8e-3, 10e-3]
     res_with = [ncm.loopgain(1.71, il, d=D)[2] for il in loads]
-    pm_with = [x['pm_deg'] for x in res_with]
-    fu_with = [x['fu_Hz'] / 1e6 for x in res_with]
-    pm_no_rev, fu_no_rev = [], []
-    seed = ncm.NODESET
-    for il in reversed(loads):
-        o = ncm.op(1.71, il, seed=seed, d=d_norg)
-        seed = '.nodeset ' + ' '.join(
-            f"V({k})={o[f'v({k})']:.4f}"
-            for k in ('out', 'g', 'r', 'gc', 'od', 'tp', 'a2', 'd1', 'dd', 'fbd')
-        )
-        r = run('loop_norg', ncm.netlist(1.71, il, ac=False, loop=True, d=d_norg) + seed + '\n.ac dec 100 10 10G\n')[0]
-        f = r['frequency'].real
-        T = -r['v(fbd)'] / r['v(fbg)']
-        m = db(T)
-        ph = np.unwrap(np.angle(T)) * 180 / np.pi
-        c = np.where((m[:-1] >= 0) & (m[1:] < 0))[0]
-        fu = float(f[c[-1]] / 1e6) if len(c) else np.nan
-        pm = float(min((180 + ph[k]) % 360 for k in c)) if len(c) else np.nan
-        pm_no_rev.append(pm)
-        fu_no_rev.append(fu)
-    pm_no = list(reversed(pm_no_rev))
-    fu_no = list(reversed(fu_no_rev))
-    return dict(
+    pm_with = np.array([x['pm_deg'] for x in res_with])
+    fu_with = np.array([x['fu_Hz'] / 1e6 for x in res_with])
+
+    d_norg = {**D, 'Rg': 1e9}
+    pm_no, fu_no = [], []
+    for il in loads:
+        _, _, res = ncm.loopgain(1.71, il, d=d_norg)
+        pm_no.append(res['pm_deg'])
+        fu_no.append(res['fu_Hz'] / 1e6)
+
+    # Worst-case start-up traces from 0 V (1.71 V 100 ns & 10 us, R140 / compliant 10 mA / no-load)
+    su_traces = []
+    for label, tr, ld, vfin in [
+        ('1.71 V, 0.1 µs, 140 Ω', 100e-9, 'R', 1.71),
+        ('1.71 V, 0.1 µs, 10 mA', 100e-9, 'I', 1.71),
+        ('1.89 V, 0.1 µs, no load', 100e-9, 'none', 1.89),
+    ]:
+        ts, rs = startup.run_startup(tr, ld, vfin, after=12e-6)
+        su_traces.append((label, ts * 1e6, rs['v(out)'].real))
+
+    s4 = dict(
         t_with=t_with, y_with=y_with, t_no=t_no, y_no=y_no,
         fn_with=fn_with, n_with=n_with, fn_no=fn_no, n_no=n_no,
-        loads=np.array(loads), pm_with=np.array(pm_with), pm_no=np.array(pm_no),
-        fu_with=np.array(fu_with), fu_no=np.array(fu_no),
+        loads=np.array(loads), pm_with=pm_with, pm_no=np.array(pm_no),
+        fu_with=fu_with, fu_no=np.array(fu_no),
+        su_traces=su_traces,
     )
+    return s0, s1, s2, s3a, s3b, s4
 
 
 # ---------------------------------------------------------------------------
-# Clean vector schematic primitives (matplotlib)
+# Clean IEEE vector schematic primitives (monochrome ink + navy highlight)
 # ---------------------------------------------------------------------------
 def setup_schem(ax, title):
     ax.set_xlim(0, 10)
     ax.set_ylim(0, 7.6)
     ax.set_aspect('equal')
     ax.axis('off')
-    ax.set_title(title, pad=6, loc='left', fontsize=10.5)
+    ax.set_title(title, pad=6, loc='left', fontsize=9.8, fontweight='bold', color=INK)
 
 
-def wire(ax, pts, color='#1a1a1a', lw=1.4, ls='-'):
+def wire(ax, pts, color=INK, lw=1.25, ls='-'):
     xs, ys = zip(*pts)
     ax.plot(xs, ys, color=color, lw=lw, ls=ls, solid_capstyle='round', zorder=2)
 
 
-def dot(ax, x, y, color='#1a1a1a', r=0.075):
+def dot(ax, x, y, color=INK, r=0.07):
     ax.add_patch(Circle((x, y), r, color=color, zorder=5))
 
 
-def gnd(ax, x, y, color='#1a1a1a'):
-    wire(ax, [(x, y), (x, y - 0.25)], color)
-    for dy, w in [(0.25, 0.26), (0.35, 0.17), (0.45, 0.08)]:
-        wire(ax, [(x - w, y - dy), (x + w, y - dy)], color, lw=1.3)
+def gnd(ax, x, y, color=INK):
+    wire(ax, [(x, y), (x, y - 0.24)], color, lw=1.1)
+    for dy, w in [(0.24, 0.25), (0.34, 0.16), (0.44, 0.07)]:
+        wire(ax, [(x - w, y - dy), (x + w, y - dy)], color, lw=1.1)
 
 
-def draw_mos(ax, x, y, kind='pmos', flip=False, color='#1a1a1a', label='', sub='', lx=None, ly=None):
-    """Draw a clean MOSFET centered at (x, y).
-    Returns dict of pin coords: G, D, S.
-    PMOS: S at top (y+0.55), D at bottom (y-0.55).
-    NMOS: D at top (y+0.55), S at bottom (y-0.55).
-    flip=False: gate on left (x-0.55); flip=True: gate on right (x+0.55).
-    """
+def draw_mos(ax, x, y, kind='pmos', flip=False, color=INK, label='', sub='', lx=None, ly=None):
     s = -1 if flip else 1
-    # Gate vertical bar & channel vertical bar
     gx = x - s * 0.22
     cx = x - s * 0.08
-    wire(ax, [(gx, y - 0.30), (gx, y + 0.30)], color, lw=1.6)
-    wire(ax, [(cx, y - 0.34), (cx, y + 0.34)], color, lw=1.6)
-    # Gate lead
+    wire(ax, [(gx, y - 0.30), (gx, y + 0.30)], color, lw=1.45)
+    wire(ax, [(cx, y - 0.34), (cx, y + 0.34)], color, lw=1.45)
     g_pin = (x - s * 0.55, y)
-    wire(ax, [g_pin, (gx, y)], color, lw=1.4)
-    # Top and bottom leads
+    wire(ax, [g_pin, (gx, y)], color, lw=1.2)
     top_pin = (x + s * 0.22, y + 0.55)
     bot_pin = (x + s * 0.22, y - 0.55)
-    wire(ax, [(cx, y + 0.24), (x + s * 0.22, y + 0.24), top_pin], color, lw=1.4)
-    wire(ax, [(cx, y - 0.24), (x + s * 0.22, y - 0.24), bot_pin], color, lw=1.4)
-    # Arrow on source
+    wire(ax, [(cx, y + 0.24), (x + s * 0.22, y + 0.24), top_pin], color, lw=1.2)
+    wire(ax, [(cx, y - 0.24), (x + s * 0.22, y - 0.24), bot_pin], color, lw=1.2)
     if kind == 'pmos':
-        # Arrow on top lead pointing into channel (from source)
         ax.annotate('', xy=(cx, y + 0.24), xytext=(x + s * 0.20, y + 0.24),
-                    arrowprops=dict(arrowstyle='-|>', color=color, lw=1.1, mutation_scale=8), zorder=4)
+                    arrowprops=dict(arrowstyle='-|>', color=color, lw=1.0, mutation_scale=7.5), zorder=4)
         S, D_pin = top_pin, bot_pin
     else:
-        # Arrow on bottom lead pointing out of channel (to source)
         ax.annotate('', xy=(x + s * 0.22, y - 0.24), xytext=(cx, y - 0.24),
-                    arrowprops=dict(arrowstyle='-|>', color=color, lw=1.1, mutation_scale=8), zorder=4)
+                    arrowprops=dict(arrowstyle='-|>', color=color, lw=1.0, mutation_scale=7.5), zorder=4)
         D_pin, S = top_pin, bot_pin
     if label:
-        tx = lx if lx is not None else (x + s * 0.55)
+        tx = lx if lx is not None else (x + s * 0.52)
         ty = ly if ly is not None else (y + 0.08)
         ha = 'left' if (lx is None and not flip) else ('right' if (lx is None and flip) else 'center')
-        ax.text(tx, ty, label, color=color, fontsize=8.5, fontweight='bold', ha=ha, va='center')
+        ax.text(tx, ty, label, color=color, fontsize=8.3, fontweight='bold', ha=ha, va='center')
         if sub:
-            ax.text(tx, ty - 0.30, sub, color=color, fontsize=7.2, ha=ha, va='center')
+            ax.text(tx, ty - 0.30, sub, color=SUB if color == INK else color, fontsize=7.2, ha=ha, va='center')
     return {'G': g_pin, 'D': D_pin, 'S': S}
 
 
-def draw_cap(ax, x, y, horiz=False, color='#1a1a1a', label='', side='right'):
+def draw_cap(ax, x, y, horiz=False, color=INK, label='', side='right'):
     if horiz:
-        wire(ax, [(x - 0.45, y), (x - 0.08, y)], color)
-        wire(ax, [(x + 0.08, y), (x + 0.45, y)], color)
-        wire(ax, [(x - 0.08, y - 0.24), (x - 0.08, y + 0.24)], color, lw=1.8)
-        wire(ax, [(x + 0.08, y - 0.24), (x + 0.08, y + 0.24)], color, lw=1.8)
+        wire(ax, [(x - 0.45, y), (x - 0.08, y)], color, lw=1.2)
+        wire(ax, [(x + 0.08, y), (x + 0.45, y)], color, lw=1.2)
+        wire(ax, [(x - 0.08, y - 0.23), (x - 0.08, y + 0.23)], color, lw=1.6)
+        wire(ax, [(x + 0.08, y - 0.23), (x + 0.08, y + 0.23)], color, lw=1.6)
         if label:
             ax.text(x, y + (0.38 if side == 'top' else -0.40), label, color=color,
-                    fontsize=8, fontweight='bold', ha='center', va='center')
+                    fontsize=7.9, fontweight='bold', ha='center', va='center')
         return (x - 0.45, y), (x + 0.45, y)
     else:
-        wire(ax, [(x, y + 0.45), (x, y + 0.08)], color)
-        wire(ax, [(x, y - 0.08), (x, y - 0.45)], color)
-        wire(ax, [(x - 0.24, y + 0.08), (x + 0.24, y + 0.08)], color, lw=1.8)
-        wire(ax, [(x - 0.24, y - 0.08), (x + 0.24, y - 0.08)], color, lw=1.8)
+        wire(ax, [(x, y + 0.45), (x, y + 0.08)], color, lw=1.2)
+        wire(ax, [(x, y - 0.08), (x, y - 0.45)], color, lw=1.2)
+        wire(ax, [(x - 0.23, y + 0.08), (x + 0.23, y + 0.08)], color, lw=1.6)
+        wire(ax, [(x - 0.23, y - 0.08), (x + 0.23, y - 0.08)], color, lw=1.6)
         if label:
-            dx = 0.34 if side == 'right' else -0.34
-            ax.text(x + dx, y, label, color=color, fontsize=8, fontweight='bold',
+            dx = 0.33 if side == 'right' else -0.33
+            ax.text(x + dx, y, label, color=color, fontsize=7.9, fontweight='bold',
                     ha='left' if side == 'right' else 'right', va='center')
         return (x, y + 0.45), (x, y - 0.45)
 
 
-def draw_res(ax, x, y, horiz=False, color='#1a1a1a', label='', side='right'):
+def draw_res(ax, x, y, horiz=False, color=INK, label='', side='right'):
     if horiz:
-        xs = np.linspace(x - 0.30, x + 0.30, 7)
-        ys = [y, y + 0.13, y - 0.13, y + 0.13, y - 0.13, y + 0.13, y]
-        wire(ax, [(x - 0.45, y), (x - 0.30, y)], color)
-        ax.plot(xs, ys, color=color, lw=1.4)
-        wire(ax, [(x + 0.30, y), (x + 0.45, y)], color)
+        xs = np.linspace(x - 0.28, x + 0.28, 7)
+        ys = [y, y + 0.12, y - 0.12, y + 0.12, y - 0.12, y + 0.12, y]
+        wire(ax, [(x - 0.45, y), (x - 0.28, y)], color, lw=1.2)
+        ax.plot(xs, ys, color=color, lw=1.25)
+        wire(ax, [(x + 0.28, y), (x + 0.45, y)], color, lw=1.2)
         if label:
-            ax.text(x, y + (0.30 if side == 'top' else -0.32), label, color=color,
-                    fontsize=8, fontweight='bold', ha='center', va='center')
+            ax.text(x, y + (0.28 if side == 'top' else -0.30), label, color=color,
+                    fontsize=7.9, fontweight='bold', ha='center', va='center')
         return (x - 0.45, y), (x + 0.45, y)
     else:
-        ys = np.linspace(y - 0.30, y + 0.30, 7)
-        xs = [x, x + 0.12, x - 0.12, x + 0.12, x - 0.12, x + 0.12, x]
-        wire(ax, [(x, y + 0.45), (x, y + 0.30)], color)
-        ax.plot(xs, ys, color=color, lw=1.4)
-        wire(ax, [(x, y - 0.30), (x, y - 0.45)], color)
+        ys = np.linspace(y - 0.28, y + 0.28, 7)
+        xs = [x, x + 0.11, x - 0.11, x + 0.11, x - 0.11, x + 0.11, x]
+        wire(ax, [(x, y + 0.45), (x, y + 0.28)], color, lw=1.2)
+        ax.plot(xs, ys, color=color, lw=1.25)
+        wire(ax, [(x, y - 0.28), (x, y - 0.45)], color, lw=1.2)
         if label:
             dx = 0.22 if side == 'right' else -0.22
-            ax.text(x + dx, y, label, color=color, fontsize=8, fontweight='bold',
+            ax.text(x + dx, y, label, color=color, fontsize=7.9, fontweight='bold',
                     ha='left' if side == 'right' else 'right', va='center')
         return (x, y + 0.45), (x, y - 0.45)
 
 
-def draw_isrc(ax, x, y, color='#1a1a1a', label='', side='right'):
-    ax.add_patch(Circle((x, y), 0.28, fill=False, edgecolor=color, lw=1.4, zorder=3))
-    wire(ax, [(x, y + 0.45), (x, y + 0.28)], color)
-    wire(ax, [(x, y - 0.28), (x, y - 0.45)], color)
-    ax.annotate('', xy=(x, y - 0.20), xytext=(x, y + 0.20),
-                arrowprops=dict(arrowstyle='-|>', color=color, lw=1.2, mutation_scale=9), zorder=4)
+def draw_isrc(ax, x, y, color=INK, label='', side='right'):
+    ax.add_patch(Circle((x, y), 0.27, fill=False, edgecolor=color, lw=1.25, zorder=3))
+    wire(ax, [(x, y + 0.45), (x, y + 0.27)], color, lw=1.2)
+    wire(ax, [(x, y - 0.27), (x, y - 0.45)], color, lw=1.2)
+    ax.annotate('', xy=(x, y - 0.19), xytext=(x, y + 0.19),
+                arrowprops=dict(arrowstyle='-|>', color=color, lw=1.1, mutation_scale=8), zorder=4)
     if label:
-        dx = 0.36 if side == 'right' else -0.36
-        ax.text(x + dx, y, label, color=color, fontsize=8, fontweight='bold',
+        dx = 0.35 if side == 'right' else -0.35
+        ax.text(x + dx, y, label, color=color, fontsize=7.8, fontweight='bold',
                 ha='left' if side == 'right' else 'right', va='center')
     return (x, y + 0.45), (x, y - 0.45)
 
 
-def draw_amp(ax, x, y, color='#1a1a1a', fill='#f4f6fa', label='', sub='', scale=0.65, flip=False):
-    s = -1 if flip else 1
-    pts = [(x - s * scale, y - 0.72 * scale),
-           (x - s * scale, y + 0.72 * scale),
-           (x + s * scale, y)]
-    ax.add_patch(Polygon(pts, closed=True, facecolor=fill, edgecolor=color, lw=1.5, zorder=3))
-    ax.text(x - s * 0.72 * scale, y + 0.32 * scale, '+', color=color, fontsize=9, fontweight='bold', ha='center', va='center', zorder=4)
-    ax.text(x - s * 0.72 * scale, y - 0.32 * scale, '−', color=color, fontsize=9, fontweight='bold', ha='center', va='center', zorder=4)
+def draw_amp(ax, x, y, color=INK, fill='white', label='', sub='', scale=0.65):
+    pts = [(x - scale, y + 0.72 * scale), (x - scale, y - 0.72 * scale), (x + scale, y)]
+    ax.add_patch(Polygon(pts, closed=True, facecolor=fill, edgecolor=color, lw=1.35, zorder=3))
+    ax.text(x - 0.68 * scale, y + 0.28 * scale, '+', color=color, fontsize=8.0, fontweight='bold', ha='center', va='center', zorder=4)
+    ax.text(x - 0.68 * scale, y - 0.28 * scale, '−', color=color, fontsize=8.5, fontweight='bold', ha='center', va='center', zorder=4)
     if label:
-        ax.text(x - s * 0.12 * scale, y + 0.06, label, color=color, fontsize=7.5, fontweight='bold', ha='center', va='center', zorder=4)
+        ax.text(x - 0.12 * scale, y, label, color=color, fontsize=7.8, fontweight='bold', ha='center', va='center', zorder=4)
     if sub:
-        ax.text(x, y - 0.85 * scale - 0.18, sub, color=color, fontsize=7.2, ha='center', va='top')
-    return {
-        'in+': (x - s * scale, y + 0.32 * scale),
-        'in-': (x - s * scale, y - 0.32 * scale),
-        'out': (x + s * scale, y),
-    }
+        ax.text(x, y - 0.96 * scale, sub, color=SUB if color == INK else color, fontsize=7.2, ha='center', va='top')
+    return {'p': (x - scale, y + 0.28 * scale), 'm': (x - scale, y - 0.28 * scale), 'out': (x + scale, y)}
 
 
-def badge(ax, x, y, text, fc='#fff3cd', ec='#b8860b', tc='#5a4000'):
-    ax.text(x, y, text, fontsize=7.6, fontweight='bold', color=tc, ha='left', va='center',
-            bbox=dict(boxstyle='round,pad=0.32', facecolor=fc, edgecolor=ec, lw=1.0), zorder=6)
-
-
-def decorate_log(ax, ylim=None):
-    ax.set_xscale('log')
-    ax.xaxis.set_major_locator(LogLocator(base=10, numticks=12))
-    ax.grid(True, which='major', color='#cccccc', lw=0.6)
-    ax.grid(True, which='minor', color='#eeeeee', lw=0.4)
-    if ylim:
-        ax.set_ylim(ylim)
+def draw_footer(ax, line1, line2=''):
+    """Clean monochrome hairline + concise technical relation (zero cartoon boxes)."""
+    ax.plot([0.3, 9.7], [1.18, 1.18], color=GRID, lw=0.9)
+    ax.text(0.3, 0.80, line1, color=INK, fontsize=7.9, ha='left', va='center')
+    if line2:
+        ax.text(0.3, 0.28, line2, color=SUB, fontsize=7.5, ha='left', va='center')
 
 
 # ---------------------------------------------------------------------------
-# Figure Builders (Schematic + Key Plots per Stage)
+# STAGE 0: Conventional 5T-OTA Baseline
 # ---------------------------------------------------------------------------
-def make_stage0_fig(f0, h0, g0):
-    fig, (axS, axP, axG) = plt.subplots(1, 3, figsize=(14.5, 4.4), gridspec_kw={'width_ratios': [1.35, 1.0, 0.95]})
+def make_stage0_fig(s0):
+    f0, h0, g0 = s0
+    fig, (axS, axP, axG) = plt.subplots(1, 3, figsize=(13.8, 4.35), facecolor='white',
+                                        gridspec_kw={'width_ratios': [1.22, 1.0, 1.0], 'wspace': 0.28})
+    setup_schem(axS, '(a) Stage 0: Conventional 5T-OTA LDO')
 
-    # Schematic
-    setup_schem(axS, 'Stage 0: Baseline 5T-OTA PMOS LDO')
-    wire(axS, [(0.6, 6.7), (9.3, 6.7)], lw=2.0)
-    axS.text(0.45, 6.7, r'$V_{\mathrm{IN}}$ (1.8 V)', ha='right', va='center', fontweight='bold', fontsize=8.5, color='#b22222')
-    axS.text(0.45, 6.35, '+ noisy ripple', ha='right', va='center', fontsize=7.2, color='#b22222')
+    # Vin rail
+    wire(axS, [(0.6, 6.7), (9.0, 6.7)], INK, lw=1.6)
+    axS.text(0.45, 6.7, r'$V_{\mathrm{in}}$', fontsize=8.8, fontweight='bold', ha='right', va='center', color=INK)
 
-    # Pass device
-    mp = draw_mos(axS, 6.4, 5.4, 'pmos', label=r'$M_{\mathrm{PASS}}$', sub='1223/0.18 µm')
-    wire(axS, [mp['S'], (mp['S'][0], 6.7)])
+    # Error amp & pass device
+    ea = draw_amp(axS, 2.5, 4.75, color=INK, label='EA', sub='5T-OTA', scale=0.72)
+    mp = draw_mos(axS, 6.2, 5.5, kind='pmos', color=INK, label=r'$M_{\mathrm{PASS}}$', sub=r'$g_m/I_D=10$')
+    wire(axS, [mp['S'], (mp['S'][0], 6.7)], INK)
     dot(axS, mp['S'][0], 6.7)
-    # Gate node
-    wire(axS, [(4.3, 5.4), mp['G']])
-    dot(axS, 5.1, 5.4)
-    axS.text(5.1, 5.05, r'$g$', fontsize=8.5, fontweight='bold', ha='center')
-    # Cc from g to Vin
-    ct, cb = draw_cap(axS, 5.1, 6.05, label=r'$C_c$=369 pF', side='left')
-    wire(axS, [ct, (5.1, 6.7)]); dot(axS, 5.1, 6.7)
-    wire(axS, [cb, (5.1, 5.4)])
-    # Output node
-    vo_x, vo_y = mp['D'][0], 4.2
-    wire(axS, [mp['D'], (vo_x, vo_y), (9.1, vo_y)])
-    dot(axS, vo_x, vo_y); dot(axS, 7.9, vo_y)
-    axS.text(9.15, vo_y, r'$V_{\mathrm{OUT}}$' + '\n1.4 V', ha='left', va='center', fontweight='bold', fontsize=8.5)
-    # Cout & Iload
-    ct2, cb2 = draw_cap(axS, 7.9, 2.7, label=r'$C_{\mathrm{OUT}}$' + '\n470 pF', side='right')
-    wire(axS, [(7.9, vo_y), ct2]); gnd(axS, cb2[0], cb2[1])
-    it, ib = draw_isrc(axS, 6.62, 2.7, label='10 mA', side='left')
-    wire(axS, [(vo_x, vo_y), it]); gnd(axS, ib[0], ib[1])
+    wire(axS, [ea['out'], (mp['G'][0], ea['out'][1]), mp['G']], INK)
+    axS.text(4.5, 4.98, r'$g$', fontsize=8.3, style='italic', color=INK)
 
-    # 5T OTA powered from Vin (red dashed supply arrow!)
-    ea = draw_amp(axS, 2.7, 4.1, color='#b22222', fill='#fdecea', label='5T OTA', sub=r'100 $\mu$A (from $V_{\mathrm{IN}}$)', scale=0.85)
-    wire(axS, [(2.7, 6.7), (2.7, 4.5)], color='#b22222', ls='--')
-    dot(axS, 2.7, 6.7, color='#b22222')
-    wire(axS, [ea['out'], (4.3, 4.1), (4.3, 5.4)])
-    # Unity feedback & Vref
-    wire(axS, [ea['in+'], (1.3, ea['in+'][1]), (1.3, 1.3), (vo_x, 1.3), (vo_x, vo_y)], color='#444')
-    wire(axS, [ea['in-'], (1.1, ea['in-'][1])])
-    axS.text(1.0, ea['in-'][1], r'$V_{\mathrm{REF}}$=1.4 V', ha='right', va='center', fontsize=8)
+    # Output node, load, Cout
+    ox = mp['D'][0]
+    wire(axS, [mp['D'], (ox, 3.7), (9.0, 3.7)], INK)
+    dot(axS, ox, 3.7)
+    axS.text(9.15, 3.7, r'$V_{\mathrm{out}}$', fontsize=8.6, fontweight='bold', ha='left', va='center', color=INK)
+    itop, ibot = draw_isrc(axS, ox, 2.75, label='10 mA', side='left')
+    wire(axS, [(ox, 3.7), itop], INK)
+    gnd(axS, ibot[0], ibot[1])
+    ctop, cbot = draw_cap(axS, ox + 1.35, 2.75, label=r'$C_{\mathrm{out}}$')
+    wire(axS, [(ox + 1.35, 3.7), ctop], INK)
+    dot(axS, ox + 1.35, 3.7)
+    gnd(axS, cbot[0], cbot[1])
 
-    # Leak path annotations
-    badge(axS, 0.35, 0.45,
-          'ALL 3 LEAK PATHS UNCANCELLED:\n'
-          '✗ (1) gm(vin−vg)  ✗ (2) gds(vin−vout)  ✗ (3) sCgd(vg−vout)',
-          fc='#fdecea', ec='#c0392b', tc='#7b1a1a')
+    # Feedback loop + Vref
+    wire(axS, [ea['p'], (1.2, ea['p'][1])], INK)
+    axS.text(1.08, ea['p'][1], r'$V_{\mathrm{ref}}$', fontsize=8.0, ha='right', va='center', color=INK)
+    wire(axS, [ea['m'], (1.2, ea['m'][1]), (1.2, 2.0), (ox, 2.0)], SUB, ls='--', lw=0.95)
+    axS.text(2.4, 2.22, 'Divider feedback', fontsize=7.2, color=SUB)
 
-    # Plot 1: PSRR
-    axP.plot(f0, db(h0), color='#c0392b', lw=2.0, label='Stage 0: 5T-OTA LDO')
-    axP.axhline(-30, color='#2c3e50', ls='-.', lw=1.1, label='Spec (−30 dB)')
-    pk_i = np.argmax(db(h0))
-    axP.annotate(f'Hump: {db(h0)[pk_i]:.1f} dB\n@ {f0[pk_i]/1e6:.1f} MHz',
-                 xy=(f0[pk_i], db(h0)[pk_i]), xytext=(3e4, -12),
-                 arrowprops=dict(arrowstyle='->', color='#c0392b', lw=1.2),
-                 fontsize=8.5, fontweight='bold', color='#c0392b')
-    decorate_log(axP, ylim=(-85, 8))
-    axP.set_xlim(10, 1e10)
+    # Three muted-crimson leakage paths on Mpass
+    axS.annotate('', xy=(5.65, 5.65), xytext=(5.65, 6.55),
+                 arrowprops=dict(arrowstyle='<->', color=RED, lw=1.15))
+    axS.text(5.48, 6.18, r'(1) $g_m$', color=RED, fontsize=7.8, fontweight='bold', ha='right')
+    axS.annotate('', xy=(7.80, 4.45), xytext=(7.80, 6.55),
+                 arrowprops=dict(arrowstyle='->', color=RED, lw=1.15, connectionstyle='arc3,rad=-0.22'))
+    axS.text(8.12, 5.78, r'(2) $g_{ds}$', color=RED, fontsize=7.8, fontweight='bold', ha='left')
+    axS.annotate('', xy=(6.25, 4.45), xytext=(5.55, 5.25),
+                 arrowprops=dict(arrowstyle='->', color=RED, lw=1.15, ls='--'))
+    axS.text(4.25, 4.18, r'(3) $C_{gd}$', color=RED, fontsize=7.8, fontweight='bold', ha='left')
+
+    draw_footer(axS,
+                r'Leakage:  $i_{\mathrm{leak}} = g_m(v_{\mathrm{in}}-v_g) + g_{ds}(v_{\mathrm{in}}-v_{\mathrm{out}}) + sC_{gd}(v_g-v_{\mathrm{out}})$',
+                r'Above $f_u$, gate $g$ loses track of $V_{\mathrm{in}}$ $\rightarrow$ $g_m$ injects full rail ripple')
+
+    # (b) PSRR
+    axP.semilogx(f0, db(h0), color=RED, lw=1.9, label='Stage 0: Conv. 5T-OTA')
+    axP.axhline(-40, color=SUB, ls='-.', lw=0.95, label='Target (−40 dB)')
+    pk = int(np.argmax(db(h0)))
+    axP.scatter([f0[pk]], [db(h0)[pk]], s=20, color=RED, zorder=5)
+    axP.annotate(f'{db(h0)[pk]:.1f} dB @ {f0[pk]/1e6:.1f} MHz',
+                 xy=(f0[pk], db(h0)[pk]), xytext=(3.0e3, -10),
+                 arrowprops=dict(arrowstyle='->', color=RED, lw=0.95, shrinkB=4),
+                 fontsize=7.9, color=RED, fontweight='bold')
+    style_log(axP, ylim=(-102, 8))
     axP.set_xlabel('Frequency (Hz)')
-    axP.set_ylabel('PSRR (dB)')
-    axP.set_title('Key Plot 1: PSRR (Fails by ~30 dB!)')
+    axP.set_ylabel(r'PSRR = $|V_{\mathrm{out}}/V_{\mathrm{in}}|$ (dB)')
+    axP.set_title('(b) Broadband PSRR (1.8 V, 10 mA)', loc='left', fontsize=9.8, fontweight='bold', color=INK)
     axP.legend(loc='lower left')
 
-    # Plot 2: Gate tracking error |1 - vg/vin|
-    err0 = np.abs(1.0 - g0)
-    axG.plot(f0, db(err0), color='#c0392b', lw=2.0, label=r'$|(v_{\mathrm{in}} - v_g)/v_{\mathrm{in}}|$')
-    axG.axhline(0, color='#666', ls=':', lw=1.0)
-    decorate_log(axG, ylim=(-65, 10))
-    axG.set_xlim(10, 1e10)
+    # (c) Gate tracking error
+    vsg_err = np.abs(1.0 - g0)
+    axG.semilogx(f0, db(g0), color=NAVY, lw=1.6, label=r'$|v_g / v_{\mathrm{in}}|$')
+    axG.semilogx(f0, db(vsg_err), color=RED, ls='--', lw=1.7, label=r'$|(v_{\mathrm{in}} - v_g)/v_{\mathrm{in}}|$ (drives $g_m$)')
+    axG.axhline(0, color=SUB, ls=':', lw=0.8)
+    pk_g = int(np.argmax(db(vsg_err)))
+    axG.annotate(f'{db(vsg_err)[pk_g]:.0f} dB error\n× +18 dB $g_m(r_o\\parallel R_L)$',
+                 xy=(f0[pk_g], db(vsg_err)[pk_g]), xytext=(1.5e2, -12),
+                 arrowprops=dict(arrowstyle='->', color=RED, lw=0.9, shrinkB=4),
+                 fontsize=7.4, color=RED, ha='left', va='center')
+    style_log(axG, ylim=(-68, 10))
     axG.set_xlabel('Frequency (Hz)')
-    axG.set_ylabel('Gate-Source Ripple |v_sg / v_in| (dB)')
-    axG.set_title('Key Plot 2: Pass Gate Tracking Error')
-    axG.legend(loc='lower right')
+    axG.set_ylabel('Transfer Magnitude (dB)')
+    axG.set_title('(c) Pass-Gate Error Peaks at $f_u$', loc='left', fontsize=9.8, fontweight='bold', color=INK)
+    axG.legend(loc='lower left')
 
-    fig.tight_layout(pad=1.0)
-    fig.savefig(OUT / 'stage0_baseline.png', dpi=200, bbox_inches='tight')
+    fig.subplots_adjust(left=0.03, right=0.985, top=0.90, bottom=0.14)
+    fig.savefig(OUT / 'stage0_baseline.png', dpi=300, facecolor='white')
     plt.close(fig)
 
 
-def make_stage1_fig(f0, h0, f1, h1, g1):
-    fig, (axS, axP, axG) = plt.subplots(1, 3, figsize=(14.5, 4.4), gridspec_kw={'width_ratios': [1.35, 1.0, 0.95]})
+# ---------------------------------------------------------------------------
+# STAGE 1: Plain Current-Mirror Power Stage (Cancels gm)
+# ---------------------------------------------------------------------------
+def make_stage1_fig(s0, s1):
+    f0, h0, _ = s0
+    f1, h1, g1 = s1
+    fig, (axS, axP, axG) = plt.subplots(1, 3, figsize=(13.8, 4.35), facecolor='white',
+                                        gridspec_kw={'width_ratios': [1.22, 1.0, 1.0], 'wspace': 0.28})
+    setup_schem(axS, '(a) Stage 1: Current-Mirror Power Stage')
 
-    NEW = '#1565c0'
-    setup_schem(axS, 'Stage 1: 100× Current-Mode Mirror (No Vds Track, No Cn)')
-    wire(axS, [(0.6, 6.7), (9.3, 6.7)], lw=2.0)
-    axS.text(0.45, 6.7, r'$V_{\mathrm{IN}}$', ha='right', va='center', fontweight='bold', fontsize=8.5)
+    wire(axS, [(0.6, 6.7), (9.2, 6.7)], INK, lw=1.6)
+    axS.text(0.45, 6.7, r'$V_{\mathrm{in}}$', fontsize=8.8, fontweight='bold', ha='right', va='center', color=INK)
 
-    # Mref (diode-connected) & Mpass
-    mr = draw_mos(axS, 4.5, 5.4, 'pmos', flip=True, color=NEW, label=r'$M_{\mathrm{REF}}$', sub='1×', lx=3.55, ly=5.55)
-    mp = draw_mos(axS, 7.2, 5.4, 'pmos', color='#1a1a1a', label=r'$M_{\mathrm{PASS}}$', sub='100×')
-    wire(axS, [mr['S'], (mr['S'][0], 6.7)]); dot(axS, mr['S'][0], 6.7, color=NEW)
-    wire(axS, [mp['S'], (mp['S'][0], 6.7)]); dot(axS, mp['S'][0], 6.7)
-    # Gate shared + diode connection
-    wire(axS, [mr['G'], mp['G']], color=NEW)
-    dot(axS, 5.85, 5.4, color=NEW); axS.text(5.85, 5.72, r'$g$', color=NEW, fontweight='bold', ha='center')
-    wire(axS, [mr['D'], (mr['D'][0], 4.45), (5.85, 4.45), (5.85, 5.4)], color=NEW)
-    dot(axS, mr['D'][0], 4.45, color=NEW)
+    # Mirror Mref (newly added -> NAVY) + Mpass
+    mref = draw_mos(axS, 3.9, 5.45, kind='pmos', flip=True, color=NAVY, label=r'$M_{\mathrm{REF}}$', sub=r'$1\times$')
+    mpass = draw_mos(axS, 6.6, 5.45, kind='pmos', flip=False, color=INK, label=r'$M_{\mathrm{PASS}}$', sub=r'$95\times$')
+    wire(axS, [mref['S'], (mref['S'][0], 6.7)], NAVY)
+    dot(axS, mref['S'][0], 6.7, NAVY)
+    wire(axS, [mpass['S'], (mpass['S'][0], 6.7)], INK)
+    dot(axS, mpass['S'][0], 6.7, INK)
+    wire(axS, [mref['G'], mpass['G']], NAVY)
+    gx_mid = 0.5 * (mref['G'][0] + mpass['G'][0])
+    dot(axS, gx_mid, mref['G'][1], NAVY)
+    axS.text(gx_mid, mref['G'][1] + 0.30, r'$g$', fontsize=8.3, style='italic', ha='center', color=NAVY)
 
-    # Cascoded NMOS driver (Mcn + Mdrv)
-    mcn = draw_mos(axS, 4.06, 3.25, 'nmos', color=NEW, label=r'$M_{\mathrm{CN}}$', lx=4.85, ly=3.3)
-    mdrv = draw_mos(axS, 4.06, 1.85, 'nmos', color=NEW, label=r'$M_{\mathrm{DRV}}$', lx=4.85, ly=1.85)
-    wire(axS, [(mr['D'][0], 4.45), mcn['D']], color=NEW)
-    wire(axS, [mcn['S'], mdrv['D']], color=NEW)
-    gnd(axS, mdrv['S'][0], mdrv['S'][1], color=NEW)
-    wire(axS, [mcn['G'], (3.1, 3.25)], color=NEW)
-    axS.text(3.0, 3.25, r'$V_{\mathrm{CN}}$', ha='right', va='center', fontsize=7.8, color=NEW)
+    # Diode strap + Iref driver
+    wire(axS, [mref['D'], (mref['D'][0], 4.25), (gx_mid, 4.25), (gx_mid, mref['G'][1])], NAVY)
+    dot(axS, mref['D'][0], 4.25, NAVY)
+    itop, ibot = draw_isrc(axS, mref['D'][0], 3.15, color=INK, label=r'$I_{\mathrm{REF}}$' + '\n(EA + $M_{\\mathrm{drv}}$)', side='left')
+    wire(axS, [(mref['D'][0], 4.25), itop], INK)
+    gnd(axS, ibot[0], ibot[1])
 
-    # Clean-supply EA powered from Vout
-    ea = draw_amp(axS, 1.9, 2.0, color=NEW, fill='#e3f2fd', label='EA', sub=r'powered from $V_{\mathrm{OUT}}$', scale=0.68)
-    wire(axS, [ea['out'], (3.1, 2.0), (3.1, 1.85), mdrv['G']], color=NEW)
-    wire(axS, [ea['in-'], (0.8, ea['in-'][1])])
-    axS.text(0.75, ea['in-'][1], r'$V_{\mathrm{REF}}$', ha='right', va='center', fontsize=7.8)
+    # Output load
+    ox = mpass['D'][0]
+    wire(axS, [mpass['D'], (ox, 3.8), (9.1, 3.8)], INK)
+    dot(axS, ox, 3.8)
+    axS.text(9.22, 3.8, r'$V_{\mathrm{out}}$', fontsize=8.6, fontweight='bold', ha='left', va='center', color=INK)
+    it2, ib2 = draw_isrc(axS, ox, 2.75, label='10 mA', side='left')
+    wire(axS, [(ox, 3.8), it2], INK)
+    gnd(axS, ib2[0], ib2[1])
+    ct2, cb2 = draw_cap(axS, ox + 1.3, 2.75, label=r'$C_{\mathrm{out}}$')
+    wire(axS, [(ox + 1.3, 3.8), ct2], INK)
+    dot(axS, ox + 1.3, 3.8)
+    gnd(axS, cb2[0], cb2[1])
 
-    # Output node + Cout + Iload
-    vo_x, vo_y = mp['D'][0], 4.1
-    wire(axS, [mp['D'], (vo_x, vo_y), (9.2, vo_y)])
-    dot(axS, vo_x, vo_y); dot(axS, 8.3, vo_y)
-    axS.text(9.25, vo_y, r'$V_{\mathrm{OUT}}$', ha='left', va='center', fontweight='bold', fontsize=8.5)
-    ct, cb = draw_cap(axS, 8.3, 2.7, label=r'$C_{\mathrm{OUT}}$' + '\n891 pF', side='right')
-    wire(axS, [(8.3, vo_y), ct]); gnd(axS, cb[0], cb[1])
-    it, ib = draw_isrc(axS, vo_x, 2.7, label='10 mA', side='left')
-    wire(axS, [(vo_x, vo_y), it]); gnd(axS, ib[0], ib[1])
+    # Remaining mismatch callout
+    axS.text(2.1, 4.65, r'$V_{SD,\mathrm{ref}} \neq V_{SD,\mathrm{pass}}$', color=RED, fontsize=7.6, ha='center')
 
-    # Cgd warning arrow
-    axS.annotate(r'$sC_{gd}v_{\mathrm{in}}$ ×100!', xy=(5.85, 5.35), xytext=(6.0, 6.2),
-                 arrowprops=dict(arrowstyle='->', color='#c0392b', lw=1.3),
-                 fontsize=7.8, fontweight='bold', color='#c0392b')
+    draw_footer(axS,
+                r'Added:  diode-connected $M_{\mathrm{REF}}$ forces $v_g \approx v_{\mathrm{in}}$ $\Rightarrow$ $g_m$ path cancelled',
+                r'Residual:  unmatched $V_{SD}$ leaves $g_{ds}$ mismatch and $N \cdot C_{gd}$ feedthrough')
 
-    badge(axS, 0.35, 0.35,
-          '✓ (1) gm path CANCELLED (vg tracks vin)\n'
-          '✗ (2) Vds mismatch (gds leaks)   ✗ (3) Cgd MULTIPLIED ×100!',
-          fc='#fff3cd', ec='#d35400', tc='#6e2c00')
-
-    # Plot 1: PSRR Stage 0 vs Stage 1
-    axP.plot(f0, db(h0), color='#999999', ls='--', lw=1.4, label='Stage 0: 5T-OTA')
-    axP.plot(f1, db(h1), color=NEW, lw=2.0, label='Stage 1: Plain Mirror')
-    axP.axhline(-30, color='#2c3e50', ls='-.', lw=1.1, label='Spec (−30 dB)')
-    pk_i = np.argmax(db(h1))
-    axP.annotate(f'HF peak: {db(h1)[pk_i]:.1f} dB @ {f1[pk_i]/1e6:.0f} MHz\n(100× Cgd → worse >20 MHz!)',
-                 xy=(f1[pk_i], db(h1)[pk_i]), xytext=(3e4, -12),
-                 arrowprops=dict(arrowstyle='->', color='#c0392b', lw=1.2),
-                 fontsize=7.8, fontweight='bold', color='#c0392b')
-    decorate_log(axP, ylim=(-85, 8))
-    axP.set_xlim(10, 1e10)
+    # (b) PSRR
+    axP.semilogx(f0, db(h0), color=GHOST, ls='--', lw=1.35, label='Stage 0: 5T-OTA')
+    axP.semilogx(f1, db(h1), color=NAVY, lw=2.0, label='Stage 1: Plain mirror')
+    axP.axhline(-40, color=SUB, ls='-.', lw=0.95, label='Target (−40 dB)')
+    pk = int(np.argmax(db(h1)))
+    axP.scatter([f1[pk]], [db(h1)[pk]], s=20, color=RED, zorder=5)
+    axP.annotate(f'Residual peak: {db(h1)[pk]:.1f} dB\n@ {f1[pk]/1e6:.0f} MHz',
+                 xy=(f1[pk], db(h1)[pk]), xytext=(2.5e2, -10),
+                 arrowprops=dict(arrowstyle='->', color=RED, lw=0.95, shrinkB=4),
+                 fontsize=7.8, color=RED)
+    style_log(axP, ylim=(-102, 8))
     axP.set_xlabel('Frequency (Hz)')
-    axP.set_ylabel('PSRR (dB)')
-    axP.set_title('Key Plot 1: PSRR (Still Fails Above 10 MHz)')
+    axP.set_ylabel(r'PSRR = $|V_{\mathrm{out}}/V_{\mathrm{in}}|$ (dB)')
+    axP.set_title('(b) PSRR: 0 dB Hump Eliminated', loc='left', fontsize=9.8, fontweight='bold', color=INK)
     axP.legend(loc='lower left')
 
-    # Plot 2: Gate tracking |1 - vg/vin|
-    axG.plot(f1, db(np.abs(1.0 - g1)), color=NEW, lw=2.0, label=r'$|(v_{\mathrm{in}} - v_g)/v_{\mathrm{in}}|$')
-    axG.axhline(0, color='#666', ls=':', lw=1.0)
-    decorate_log(axG, ylim=(-65, 10))
-    axG.set_xlim(10, 1e10)
+    # (c) Gate tracking error
+    vsg_err = np.abs(1.0 - g1)
+    axG.semilogx(f1, db(g1), color=NAVY, lw=1.7, label=r'$|v_g / v_{\mathrm{in}}|$ (tracks 0 dB)')
+    axG.semilogx(f1, db(vsg_err), color=RED, ls='--', lw=1.6, label=r'$|(v_{\mathrm{in}} - v_g)/v_{\mathrm{in}}|$')
+    axG.axhline(0, color=SUB, ls=':', lw=0.8)
+    style_log(axG, ylim=(-65, 10))
     axG.set_xlabel('Frequency (Hz)')
-    axG.set_ylabel('Gate-Source Ripple |v_sg / v_in| (dB)')
-    axG.set_title('Key Plot 2: Gate Tracks Vin at LF, Fails at HF')
-    axG.legend(loc='lower right')
+    axG.set_ylabel('Transfer Magnitude (dB)')
+    axG.set_title(r'(c) Gate $g$ Automatically Tracks $V_{\mathrm{in}}$', loc='left', fontsize=9.8, fontweight='bold', color=INK)
+    axG.legend(loc='lower left')
 
-    fig.tight_layout(pad=1.0)
-    fig.savefig(OUT / 'stage1_mirror.png', dpi=200, bbox_inches='tight')
+    fig.subplots_adjust(left=0.03, right=0.985, top=0.90, bottom=0.14)
+    fig.savefig(OUT / 'stage1_mirror.png', dpi=300, facecolor='white')
     plt.close(fig)
 
 
-def make_stage2_fig(f0, h0, f1, h1, f2, h2, r2):
-    fig, (axS, axP, axR) = plt.subplots(1, 3, figsize=(14.5, 4.4), gridspec_kw={'width_ratios': [1.35, 1.0, 0.95]})
+# ---------------------------------------------------------------------------
+# STAGE 2: Regulated-Cascode Vds Tracking (Cancels gds)
+# ---------------------------------------------------------------------------
+def make_stage2_fig(s0, s1, s2):
+    f0, h0, _ = s0
+    f1, h1, _ = s1
+    f2, h2, g2, r2 = s2
+    fig, (axS, axP, axR) = plt.subplots(1, 3, figsize=(13.8, 4.35), facecolor='white',
+                                        gridspec_kw={'width_ratios': [1.22, 1.0, 1.0], 'wspace': 0.28})
+    setup_schem(axS, '(a) Stage 2: Regulated-Cascode $V_{DS}$ Tracking')
 
-    NEW = '#6a1b9a'
-    setup_schem(axS, 'Stage 2: Add Cascode Mc + Tracking Amp (Vds Matched)')
-    wire(axS, [(0.6, 6.7), (9.3, 6.7)], lw=2.0)
-    axS.text(0.45, 6.7, r'$V_{\mathrm{IN}}$', ha='right', va='center', fontweight='bold', fontsize=8.5)
+    wire(axS, [(0.5, 6.7), (9.2, 6.7)], INK, lw=1.6)
+    axS.text(0.4, 6.7, r'$V_{\mathrm{in}}$', fontsize=8.8, fontweight='bold', ha='right', va='center', color=INK)
 
-    # Mref, Mc, Mpass
-    mr = draw_mos(axS, 4.8, 5.65, 'pmos', flip=True, label=r'$M_{\mathrm{REF}}$', sub='1×', lx=3.85, ly=5.8)
-    mc = draw_mos(axS, 4.8, 4.15, 'pmos', flip=False, color=NEW, label=r'$M_C$', lx=5.5, ly=4.15)
-    mp = draw_mos(axS, 7.5, 5.65, 'pmos', label=r'$M_{\mathrm{PASS}}$', sub='100×')
-    wire(axS, [mr['S'], (mr['S'][0], 6.7)]); dot(axS, mr['S'][0], 6.7)
-    wire(axS, [mp['S'], (mp['S'][0], 6.7)]); dot(axS, mp['S'][0], 6.7)
-    # Node r between Mref and Mc
-    wire(axS, [mr['D'], (4.58, 4.9), (mc['S'][0], 4.9), mc['S']], color=NEW)
-    dot(axS, 4.58, 4.9, color=NEW)
-    axS.text(3.65, 5.15, r'$r = V_{\mathrm{OUT}}$', color=NEW, fontsize=8.0, fontweight='bold', ha='center', va='center')
-    # Gate connection from Mc drain to g
-    wire(axS, [mr['G'], mp['G']])
-    dot(axS, 6.15, 5.65); axS.text(6.15, 5.95, r'$g$', fontweight='bold', ha='center')
-    wire(axS, [mc['D'], (mc['D'][0], 3.35), (6.15, 3.35), (6.15, 5.65)])
-    dot(axS, mc['D'][0], 3.35)
+    mref = draw_mos(axS, 4.4, 5.7, kind='pmos', flip=True, color=INK, label=r'$M_{\mathrm{REF}}$', sub=r'$1\times$')
+    mpass = draw_mos(axS, 6.9, 5.7, kind='pmos', flip=False, color=INK, label=r'$M_{\mathrm{PASS}}$', sub=r'$95\times$')
+    wire(axS, [mref['S'], (mref['S'][0], 6.7)], INK); dot(axS, mref['S'][0], 6.7)
+    wire(axS, [mpass['S'], (mpass['S'][0], 6.7)], INK); dot(axS, mpass['S'][0], 6.7)
+    wire(axS, [mref['G'], mpass['G']], INK)
+    gx = 0.5 * (mref['G'][0] + mpass['G'][0])
+    dot(axS, gx, mref['G'][1])
+    axS.text(gx, mref['G'][1] + 0.30, r'$g$', fontsize=8.3, style='italic', ha='center', color=INK)
 
-    # Tracking amplifier
-    ta = draw_amp(axS, 2.25, 4.15, color=NEW, fill='#f3e5f5', label='TA', sub=r'Track Amp (from $V_{\mathrm{OUT}}$)', scale=0.72)
-    wire(axS, [ta['out'], mc['G']], color=NEW)
-    wire(axS, [ta['in-'], (1.0, ta['in-'][1]), (1.0, 4.9), (4.58, 4.9)], color=NEW, ls='-')
-    wire(axS, [ta['in+'], (0.65, ta['in+'][1])], color=NEW)
-    axS.text(0.6, ta['in+'][1], r'$V_{\mathrm{OUT}}$', color=NEW, ha='right', va='center', fontsize=7.8, fontweight='bold')
+    # Newly added cascode Mc + tracking amp TA in NAVY
+    mc = draw_mos(axS, 4.4, 4.1, kind='pmos', flip=False, color=NAVY, label=r'$M_C$', lx=5.05, ly=4.15)
+    wire(axS, [mref['D'], (mref['D'][0], 4.88), (mc['S'][0], 4.88), mc['S']], NAVY)
+    dot(axS, mref['D'][0], 4.88, NAVY)
+    axS.text(3.75, 5.05, r'$r = V_{\mathrm{out}}$', color=NAVY, fontsize=7.9, fontweight='bold', ha='right')
 
-    # Driver block (compact)
-    it_d, ib_d = draw_isrc(axS, mc['D'][0], 2.2, label=r'$I_{\mathrm{REF}}$' + '\n(EA+Mdrv)', side='left')
-    wire(axS, [(mc['D'][0], 3.35), it_d]); gnd(axS, ib_d[0], ib_d[1])
+    ta = draw_amp(axS, 2.0, 4.1, color=NAVY, fill='#F8FAFC', label='TA', sub=r'from $V_{\mathrm{out}}$', scale=0.68)
+    wire(axS, [ta['out'], mc['G']], NAVY)
+    wire(axS, [ta['m'], (0.85, ta['m'][1]), (0.85, 4.88), (mref['D'][0], 4.88)], NAVY)
+    wire(axS, [ta['p'], (0.45, ta['p'][1])], NAVY)
+    axS.text(0.38, ta['p'][1], r'$V_{\mathrm{out}}$', color=NAVY, fontsize=7.8, ha='right', va='center')
 
-    # Output
-    vo_x, vo_y = mp['D'][0], 4.1
-    wire(axS, [mp['D'], (vo_x, vo_y), (9.2, vo_y)])
-    dot(axS, vo_x, vo_y); dot(axS, 8.4, vo_y)
-    axS.text(9.25, vo_y, r'$V_{\mathrm{OUT}}$', ha='left', va='center', fontweight='bold', fontsize=8.5)
-    ct, cb = draw_cap(axS, 8.4, 2.6, label=r'$C_{\mathrm{OUT}}$', side='right')
-    wire(axS, [(8.4, vo_y), ct]); gnd(axS, cb[0], cb[1])
-    it, ib = draw_isrc(axS, vo_x, 2.6, label='10 mA', side='left')
-    wire(axS, [(vo_x, vo_y), it]); gnd(axS, ib[0], ib[1])
+    # Gate drive from Mc drain + Iref
+    wire(axS, [mc['D'], (mc['D'][0], 3.15), (gx, 3.15), (gx, mref['G'][1])], INK)
+    dot(axS, mc['D'][0], 3.15)
+    itop, ibot = draw_isrc(axS, mc['D'][0], 2.45, label=r'$I_{\mathrm{REF}}$', side='left')
+    wire(axS, [(mc['D'][0], 3.15), itop], INK)
+    gnd(axS, ibot[0], ibot[1])
 
-    badge(axS, 0.35, 0.35,
-          '✓ (1) gm cancelled   ✓ (2) gds CANCELLED (Vds matched!)\n'
-          '✗ (3) 100× Cgd path STILL uncancelled → huge HF hump!',
-          fc='#f3e5f5', ec=NEW, tc='#4a148c')
+    # Output load
+    ox = mpass['D'][0]
+    wire(axS, [mpass['D'], (ox, 3.9), (9.1, 3.9)], INK); dot(axS, ox, 3.9)
+    axS.text(9.22, 3.9, r'$V_{\mathrm{out}}$', fontsize=8.6, fontweight='bold', ha='left', va='center', color=INK)
+    it2, ib2 = draw_isrc(axS, ox, 2.75, label='10 mA', side='left')
+    wire(axS, [(ox, 3.9), it2], INK); gnd(axS, ib2[0], ib2[1])
+    ct2, cb2 = draw_cap(axS, ox + 1.15, 2.75, label=r'$C_{\mathrm{out}}$')
+    wire(axS, [(ox + 1.15, 3.9), ct2], INK); dot(axS, ox + 1.15, 3.9); gnd(axS, cb2[0], cb2[1])
 
-    # Plot 1: PSRR Stage 0, 1, 2
-    axP.plot(f0, db(h0), color='#aaaaaa', ls='--', lw=1.2, label='Stage 0: 5T-OTA')
-    axP.plot(f1, db(h1), color='#64b5f6', ls=':', lw=1.5, label='Stage 1: Plain Mirror')
-    axP.plot(f2, db(h2), color=NEW, lw=2.0, label='Stage 2: +Vds Tracking')
-    axP.axhline(-30, color='#2c3e50', ls='-.', lw=1.1, label='Spec (−30 dB)')
-    axP.annotate('DC drops to −80 dB\n(gds cancelled!)', xy=(2e3, -78), xytext=(3e4, -76),
-                 arrowprops=dict(arrowstyle='->', color=NEW, lw=1.2), fontsize=7.8, fontweight='bold', color=NEW)
-    pk_i = np.argmax(db(h2))
-    axP.annotate(f'Cgd×100 hump:\n{db(h2)[pk_i]:.1f} dB @ {f2[pk_i]/1e6:.0f} MHz',
-                 xy=(f2[pk_i], db(h2)[pk_i]), xytext=(3e5, -14),
-                 arrowprops=dict(arrowstyle='->', color='#c0392b', lw=1.2), fontsize=8, fontweight='bold', color='#c0392b')
-    decorate_log(axP, ylim=(-85, 8))
-    axP.set_xlim(10, 1e10)
+    draw_footer(axS,
+                r'Added:  $M_C$ + tracking amp locks $V_r = V_{\mathrm{out}}$ $\Rightarrow$ $g_{ds}$ cancelled (DC drops to $-80\ \mathrm{dB}$)',
+                r'Residual:  $M_{\mathrm{PASS}}$ $C_{gd}$ current is still multiplied by $N$ at high frequency')
+
+    # (b) PSRR
+    axP.semilogx(f0, db(h0), color=GHOST2, ls='--', lw=1.2, label='Stage 0: 5T-OTA')
+    axP.semilogx(f1, db(h1), color=GHOST, ls=':', lw=1.4, label='Stage 1: Plain mirror')
+    axP.semilogx(f2, db(h2), color=NAVY, lw=2.0, label='Stage 2: $+V_{DS}$ tracking')
+    axP.axhline(-40, color=SUB, ls='-.', lw=0.95, label='Target (−40 dB)')
+    pk = int(np.argmax(db(h2)))
+    axP.scatter([f2[pk]], [db(h2)[pk]], s=20, color=RED, zorder=5)
+    axP.annotate(f'Uncancelled $C_{{gd}}$ peak:\n{db(h2)[pk]:.1f} dB @ {f2[pk]/1e6:.0f} MHz',
+                 xy=(f2[pk], db(h2)[pk]), xytext=(2.0e2, -10),
+                 arrowprops=dict(arrowstyle='->', color=RED, lw=0.95, shrinkB=4),
+                 fontsize=7.8, color=RED)
+    style_log(axP, ylim=(-102, 8))
     axP.set_xlabel('Frequency (Hz)')
-    axP.set_ylabel('PSRR (dB)')
-    axP.set_title('Key Plot 1: PSRR (LF Fixed, HF Still Fails)')
-    axP.legend(loc='upper left', fontsize=7.2)
+    axP.set_ylabel(r'PSRR = $|V_{\mathrm{out}}/V_{\mathrm{in}}|$ (dB)')
+    axP.set_title('(b) PSRR: Low/Mid-Band Fixed, HF Hump Remains', loc='left', fontsize=9.8, fontweight='bold', color=INK)
+    axP.legend(loc='lower left', fontsize=7.5)
 
-    # Plot 2: Node r tracking |vr / vin|
-    axR.plot(f2, db(r2), color=NEW, lw=2.0, label=r'$|v_r / v_{\mathrm{in}}|$')
-    axR.plot(f2, db(h2), color='#555555', ls='--', lw=1.3, label=r'$|v_{\mathrm{out}} / v_{\mathrm{in}}|$')
-    decorate_log(axR, ylim=(-85, 5))
-    axR.set_xlim(10, 1e10)
+    # (c) Node r tracking
+    axR.semilogx(f2, db(r2), color=NAVY, lw=1.8, label=r'Reference drain $|v_r / v_{\mathrm{in}}|$')
+    axR.semilogx(f2, db(h2), color=SUB, ls='--', lw=1.4, label=r'Output $|v_{\mathrm{out}} / v_{\mathrm{in}}|$')
+    style_log(axR, ylim=(-96, 8))
     axR.set_xlabel('Frequency (Hz)')
     axR.set_ylabel('Ripple Magnitude (dB)')
-    axR.set_title('Key Plot 2: Node r Tracks Vout up to ~30 MHz')
+    axR.set_title(r'(c) Tracking Node $r$ Follows $V_{\mathrm{out}}$', loc='left', fontsize=9.8, fontweight='bold', color=INK)
     axR.legend(loc='lower right')
 
-    fig.tight_layout(pad=1.0)
-    fig.savefig(OUT / 'stage2_vds_tracking.png', dpi=200, bbox_inches='tight')
+    fig.subplots_adjust(left=0.03, right=0.985, top=0.90, bottom=0.14)
+    fig.savefig(OUT / 'stage2_vds_tracking.png', dpi=300, facecolor='white')
     plt.close(fig)
 
 
-def make_stage3_fig(f0, h0, f1, h1, f2, h2, f3, h3, g3, r3):
-    fig, (axS, axP, axT) = plt.subplots(1, 3, figsize=(14.5, 4.4), gridspec_kw={'width_ratios': [1.35, 1.0, 0.95]})
+# ---------------------------------------------------------------------------
+# STAGE 3a: First-Pass Capacitive Neutralization (-31.3 dB Floor)
+# ---------------------------------------------------------------------------
+def make_stage3a_fig(s0, s2, s3a):
+    f0, h0, _ = s0
+    f2, h2, _, _ = s2
+    f3, h3, g3, r3 = s3a
+    fig, (axS, axP, axT) = plt.subplots(1, 3, figsize=(13.8, 4.35), facecolor='white',
+                                        gridspec_kw={'width_ratios': [1.22, 1.0, 1.0], 'wspace': 0.28})
+    setup_schem(axS, '(a) Stage 3a: Capacitive $C_{gd}$ Neutralization')
 
-    NEW = '#1b8a5a'
-    setup_schem(axS, 'Stage 3: Add Cn = 1 pF into Node r (Full NCM-LDO)')
-    wire(axS, [(0.6, 6.7), (9.3, 6.7)], lw=2.0)
-    axS.text(0.45, 6.7, r'$V_{\mathrm{IN}}$', ha='right', va='center', fontweight='bold', fontsize=8.5)
+    wire(axS, [(0.5, 6.7), (9.2, 6.7)], INK, lw=1.6)
+    axS.text(0.4, 6.7, r'$V_{\mathrm{in}}$', fontsize=8.8, fontweight='bold', ha='right', va='center', color=INK)
 
-    mr = draw_mos(axS, 4.8, 5.65, 'pmos', flip=True, label=r'$M_{\mathrm{REF}}$', sub='1×', lx=3.95, ly=5.95)
-    mc = draw_mos(axS, 4.8, 4.15, 'pmos', flip=False, label=r'$M_C$', lx=5.5, ly=4.15)
-    mp = draw_mos(axS, 7.5, 5.65, 'pmos', label=r'$M_{\mathrm{PASS}}$', sub='100×')
-    wire(axS, [mr['S'], (mr['S'][0], 6.7)]); dot(axS, mr['S'][0], 6.7)
-    wire(axS, [mp['S'], (mp['S'][0], 6.7)]); dot(axS, mp['S'][0], 6.7)
-    wire(axS, [mr['D'], (4.58, 4.9), (mc['S'][0], 4.9), mc['S']])
-    dot(axS, 4.58, 4.9)
-    wire(axS, [mr['G'], mp['G']])
-    dot(axS, 6.15, 5.65); axS.text(6.15, 5.95, r'$g$', fontweight='bold', ha='center')
-    wire(axS, [mc['D'], (mc['D'][0], 3.35), (6.15, 3.35), (6.15, 5.65)])
-    dot(axS, mc['D'][0], 3.35)
+    mref = draw_mos(axS, 4.7, 5.7, kind='pmos', flip=True, color=INK, label=r'$M_{\mathrm{REF}}$', sub=r'$1\times$')
+    mpass = draw_mos(axS, 7.1, 5.7, kind='pmos', flip=False, color=INK, label=r'$M_{\mathrm{PASS}}$', sub=r'$100\times$')
+    wire(axS, [mref['S'], (mref['S'][0], 6.7)], INK); dot(axS, mref['S'][0], 6.7)
+    wire(axS, [mpass['S'], (mpass['S'][0], 6.7)], INK); dot(axS, mpass['S'][0], 6.7)
+    wire(axS, [mref['G'], mpass['G']], INK)
+    gx = 0.5 * (mref['G'][0] + mpass['G'][0])
+    dot(axS, gx, mref['G'][1])
+    axS.text(gx, mref['G'][1] + 0.28, r'$g$', fontsize=8.3, style='italic', ha='center', color=INK)
 
-    # NEW: Neutralization capacitor Cn from Vin into node r!
-    ct_n, cb_n = draw_cap(axS, 3.15, 5.8, color=NEW, label=r'$C_N$=1 pF' + '\n(= Cgd)', side='left')
-    wire(axS, [(3.15, 6.7), ct_n], color=NEW, lw=2.0); dot(axS, 3.15, 6.7, color=NEW)
-    wire(axS, [cb_n, (3.15, 4.9), (4.58, 4.9)], color=NEW, lw=2.0)
-    axS.annotate('', xy=(4.45, 4.9), xytext=(3.3, 4.9),
-                 arrowprops=dict(arrowstyle='-|>', color=NEW, lw=1.8, mutation_scale=11), zorder=5)
-    axS.text(3.85, 5.15, r'$sC_N v_{\mathrm{in}}$', color=NEW, fontsize=7.8, fontweight='bold', ha='center')
+    mc = draw_mos(axS, 4.7, 4.1, kind='pmos', flip=False, color=INK, label=r'$M_C$', lx=5.35, ly=4.15)
+    wire(axS, [mref['D'], (mref['D'][0], 4.88), (mc['S'][0], 4.88), mc['S']], INK)
+    dot(axS, mref['D'][0], 4.88)
 
-    # Tracking amp
-    ta = draw_amp(axS, 2.0, 3.85, label='TA', sub='Track Amp', scale=0.65)
-    wire(axS, [ta['out'], (3.6, 3.85), (3.6, 4.15), mc['G']])
-    wire(axS, [ta['in-'], (0.85, ta['in-'][1]), (0.85, 4.9), (3.15, 4.9)], color='#555', ls=':')
-    wire(axS, [ta['in+'], (0.65, ta['in+'][1])])
-    axS.text(0.6, ta['in+'][1], r'$V_{\mathrm{OUT}}$', ha='right', va='center', fontsize=7.8)
+    ta = draw_amp(axS, 1.9, 4.1, color=INK, label='TA', scale=0.62)
+    wire(axS, [ta['out'], mc['G']], INK)
+    wire(axS, [ta['m'], (0.85, ta['m'][1]), (0.85, 4.88), (mref['D'][0], 4.88)], INK)
+    wire(axS, [ta['p'], (0.45, ta['p'][1])], INK)
+    axS.text(0.38, ta['p'][1], r'$V_{\mathrm{out}}$', color=INK, fontsize=7.7, ha='right', va='center')
 
-    # Driver
-    it_d, ib_d = draw_isrc(axS, mc['D'][0], 2.2, label=r'$I_{\mathrm{REF}}$', side='left')
-    wire(axS, [(mc['D'][0], 3.35), it_d]); gnd(axS, ib_d[0], ib_d[1])
+    # Newly added neutralization capacitor Cn in NAVY
+    cn_x = 3.25
+    ct, cb = draw_cap(axS, cn_x, 5.80, color=NAVY, label=r'$C_N$', side='left')
+    wire(axS, [(cn_x, 6.7), ct], NAVY); dot(axS, cn_x, 6.7, NAVY)
+    wire(axS, [cb, (cn_x, 4.88), (mref['D'][0], 4.88)], NAVY); dot(axS, cn_x, 4.88, NAVY)
+    axS.text(cn_x - 0.33, 5.38, r'$1.0\ \mathrm{pF}$', color=NAVY, fontsize=7.2, ha='right')
 
-    # Output
-    vo_x, vo_y = mp['D'][0], 4.1
-    wire(axS, [mp['D'], (vo_x, vo_y), (9.2, vo_y)])
-    dot(axS, vo_x, vo_y); dot(axS, 8.4, vo_y)
-    axS.text(9.25, vo_y, r'$V_{\mathrm{OUT}}$', ha='left', va='center', fontweight='bold', fontsize=8.5)
-    ct, cb = draw_cap(axS, 8.4, 2.6, label=r'$C_{\mathrm{OUT}}$', side='right')
-    wire(axS, [(8.4, vo_y), ct]); gnd(axS, cb[0], cb[1])
-    it, ib = draw_isrc(axS, vo_x, 2.6, label='10 mA', side='left')
-    wire(axS, [(vo_x, vo_y), it]); gnd(axS, ib[0], ib[1])
+    wire(axS, [mc['D'], (mc['D'][0], 3.15), (gx, 3.15), (gx, mref['G'][1])], INK); dot(axS, mc['D'][0], 3.15)
+    itop, ibot = draw_isrc(axS, mc['D'][0], 2.45, label=r'$I_{\mathrm{REF}}$', side='left')
+    wire(axS, [(mc['D'][0], 3.15), itop], INK); gnd(axS, ibot[0], ibot[1])
 
-    badge(axS, 0.35, 0.35,
-          '✓ (1) gm cancelled   ✓ (2) gds cancelled   ✓ (3) Cgd NEUTRALIZED!\n'
-          'Result: PSRR ≤ −31.4 dB (1.8 V) / −31.3 dB worst-case (10 Hz–10 GHz)',
-          fc='#e8f5e9', ec=NEW, tc='#0b4f32')
+    ox = mpass['D'][0]
+    wire(axS, [mpass['D'], (ox, 3.9), (9.1, 3.9)], INK); dot(axS, ox, 3.9)
+    axS.text(9.22, 3.9, r'$V_{\mathrm{out}}$', fontsize=8.6, fontweight='bold', ha='left', va='center', color=INK)
+    it2, ib2 = draw_isrc(axS, ox, 2.75, label='10 mA', side='left')
+    wire(axS, [(ox, 3.9), it2], INK); gnd(axS, ib2[0], ib2[1])
+    ct2, cb2 = draw_cap(axS, ox + 1.1, 2.75, label=r'$C_{\mathrm{out}}$')
+    wire(axS, [(ox + 1.1, 3.9), ct2], INK); dot(axS, ox + 1.1, 3.9); gnd(axS, cb2[0], cb2[1])
 
-    # Plot 1: Full ablation PSRR progression!
-    axP.plot(f0, db(h0), color='#aaaaaa', ls='--', lw=1.2, label='0: 5T-OTA')
-    axP.plot(f1, db(h1), color='#64b5f6', ls=':', lw=1.4, label='1: Plain Mirror')
-    axP.plot(f2, db(h2), color='#ab47bc', ls='-.', lw=1.4, label='2: +Vds Track')
-    axP.plot(f3, db(h3), color=NEW, lw=2.3, label='3: +Cn (NCM-LDO)')
-    axP.axhline(-30, color='#c0392b', ls='--', lw=1.1, label='Spec (−30 dB)')
-    pk_i = np.argmax(db(h3))
-    axP.annotate(f'Floor: {db(h3)[pk_i]:.1f} dB\n@ {f3[pk_i]/1e6:.0f} MHz',
-                 xy=(f3[pk_i], db(h3)[pk_i]), xytext=(3e5, -20),
-                 arrowprops=dict(arrowstyle='->', color=NEW, lw=1.3),
-                 fontsize=8.2, fontweight='bold', color=NEW)
-    decorate_log(axP, ylim=(-85, 8))
-    axP.set_xlim(10, 1e10)
+    draw_footer(axS,
+                r'Added:  $C_N$ injects $s C_N v_{\mathrm{in}}$ into $r$ $\rightarrow$ supplies $M_{\mathrm{PASS}}$ $C_{gd}$ current directly',
+                r'Bottleneck:  floor hits $-31.3\ \mathrm{dB}$ near $f_{\mathrm{ceil}} = g_{m,C}/(2\pi C_N) \approx 265\ \mathrm{MHz}$')
+
+    # (b) PSRR
+    axP.semilogx(f0, db(h0), color=GHOST2, ls='--', lw=1.15, label='Stage 0: 5T-OTA')
+    axP.semilogx(f2, db(h2), color=GHOST, ls=':', lw=1.4, label='Stage 2: $+V_{DS}$ tracking')
+    axP.semilogx(f3, db(h3), color=NAVY, lw=2.0, label=r'Stage 3a: $+C_N = 1.0\ \mathrm{pF}$')
+    axP.axhline(-40, color=SUB, ls='-.', lw=0.95, label='Target (−40 dB)')
+    pk = int(np.argmax(db(h3)))
+    axP.scatter([f3[pk]], [db(h3)[pk]], s=20, color=RED, zorder=5)
+    axP.annotate(f'Floor: {db(h3)[pk]:.1f} dB\n@ {f3[pk]/1e6:.0f} MHz',
+                 xy=(f3[pk], db(h3)[pk]), xytext=(2.5e3, -14),
+                 arrowprops=dict(arrowstyle='->', color=RED, lw=0.95, shrinkB=4),
+                 fontsize=7.9, color=RED, fontweight='bold')
+    style_log(axP, ylim=(-102, 8))
     axP.set_xlabel('Frequency (Hz)')
-    axP.set_ylabel('PSRR (dB)')
-    axP.set_title('Key Plot 1: Full PSRR Ablation (0 → 3)')
-    axP.legend(loc='lower left', fontsize=7.2)
+    axP.set_ylabel(r'PSRR = $|V_{\mathrm{out}}/V_{\mathrm{in}}|$ (dB)')
+    axP.set_title('(b) Broadband PSRR Drops to −31 dB Floor', loc='left', fontsize=9.8, fontweight='bold', color=INK)
+    axP.legend(loc='lower left', fontsize=7.5)
 
-    # Plot 2: Why the -32 dB floor exists
-    axT.plot(f3, db(r3), color='#6a1b9a', lw=1.8, label=r'Node $r$: $|v_r/v_{\mathrm{in}}|$')
-    axT.plot(f3, db(np.abs(1.0 - g3)), color=NEW, lw=1.8, label=r'Gate error: $|(v_{\mathrm{in}}-v_g)/v_{\mathrm{in}}|$')
-    axT.axvline(265e6, color='#c0392b', ls=':', lw=1.2, label=r'$f_{\mathrm{ceil}} \approx 265$ MHz')
-    decorate_log(axT, ylim=(-65, 5))
-    axT.set_xlim(1e4, 1e10)
+    # (c) Origin of -31 dB floor
+    axT.semilogx(f3, db(r3), color=SUB, ls='--', lw=1.5, label=r'Tracking node $|v_r / v_{\mathrm{in}}|$')
+    axT.semilogx(f3, db(np.abs(1.0 - g3)), color=NAVY, lw=1.8, label=r'Gate error $|(v_{\mathrm{in}}-v_g)/v_{\mathrm{in}}|$')
+    axT.axvline(265e6, color=RED, ls=':', lw=1.0, label=r'$f_{\mathrm{ceil}} \approx 265\ \mathrm{MHz}$')
+    style_log(axT, xlim=(1e4, 1e10), ylim=(-65, 6))
     axT.set_xlabel('Frequency (Hz)')
     axT.set_ylabel('Error Magnitude (dB)')
-    axT.set_title('Key Plot 2: Origin of the −32 dB Floor')
-    axT.legend(loc='lower right', fontsize=7.5)
+    axT.set_title('(c) Floor Mechanism: Tracking Loss Above 30 MHz', loc='left', fontsize=9.8, fontweight='bold', color=INK)
+    axT.legend(loc='lower right')
 
-    fig.tight_layout(pad=1.0)
-    fig.savefig(OUT / 'stage3_neutralized.png', dpi=200, bbox_inches='tight')
+    fig.subplots_adjust(left=0.03, right=0.985, top=0.90, bottom=0.14)
+    fig.savefig(OUT / 'stage3a_neutralized.png', dpi=300, facecolor='white')
     plt.close(fig)
 
 
-def make_stage4_fig(s4):
-    fig, (axL, axN, axFU) = plt.subplots(1, 3, figsize=(14.5, 4.2))
+# ---------------------------------------------------------------------------
+# STAGE 3b: Breaking the -40 dB Floor Inside 300 uA
+# ---------------------------------------------------------------------------
+def make_stage3b_fig(s3a, s3b):
+    f3a, h3a, g3a, r3a = s3a
+    f3b, h3b, g3b, r3b, env_min, env_max = s3b
+    fig, (axS, axP, axT) = plt.subplots(1, 3, figsize=(13.8, 4.35), facecolor='white',
+                                        gridspec_kw={'width_ratios': [1.22, 1.0, 1.0], 'wspace': 0.28})
+    setup_schem(axS, '(a) Stage 3b: Three Zero-Power Floor-Breaking Levers')
 
-    # Plot 1: Cff effect on Load Step (8 -> 10 mA)
+    # Clean architectural summary cards (strict IEEE monochrome + navy, generous right margin)
+    rows = [
+        ('1. Pass-FET $g_m/I_D$:  $10 \\rightarrow 6.3$',
+         r'Halves $W_{\mathrm{PASS}}$ ($1223 \rightarrow 599\ \mu\mathrm{m}$) and $C_{gd}$ ($C_N: 1.0 \rightarrow 0.62\ \mathrm{pF}$).',
+         r'Raises $f_{\mathrm{ceil}} = g_{m,C}/(2\pi C_N)$ to $>450\ \mathrm{MHz}$; dropout $25 \rightarrow 51\ \mathrm{mV}$.'),
+        ('2. AC-Bypassed Followers ($C_{\\mathrm{sh}} = 1\\ \\mathrm{pF}$)',
+         r'Shunts followers $M_{fo}/M_{fr}$ above $10\ \mathrm{MHz}$, removing $0.75\times$ body loss.',
+         r'Shifts $23\ \mu\mathrm{A}$ into tracking pair ($I_{\mathrm{TA}}: 76 \rightarrow 96\ \mu\mathrm{A}$, zero extra $I_q$).'),
+        ('3. Remove $R_{\\mathrm{deg}}$; Add $R_d/C_d$ Damper on $g_c$',
+         r'Removing $13\ \mathrm{k}\Omega$ degeneration restores $+14\ \mathrm{dB}$ mid-band tracking gain.',
+         r'Series $1.4\ \mathrm{k}\Omega + 2.6\ \mathrm{pF}$ ($g_c \rightarrow V_{\mathrm{out}}$) damps $500\ \mathrm{MHz}$ peaking.'),
+    ]
+    ys = [6.35, 4.30, 2.25]
+    for y, (hdr, l1, l2) in zip(ys, rows):
+        axS.add_patch(Rectangle((0.20, y - 0.92), 9.65, 1.62, facecolor='#F8FAFC', edgecolor=GRID, lw=0.9, zorder=1))
+        axS.plot([0.20, 0.20], [y - 0.92, y + 0.70], color=NAVY, lw=2.6, zorder=2)
+        axS.text(0.48, y + 0.40, hdr, color=NAVY, fontsize=8.3, fontweight='bold', ha='left', va='center')
+        axS.text(0.48, y - 0.08, l1, color=INK, fontsize=7.25, ha='left', va='center')
+        axS.text(0.48, y - 0.56, l2, color=SUB, fontsize=7.10, ha='left', va='center')
+
+    axS.text(0.20, 0.62,
+             r'Budget:  $I_q = 297\ \mu\mathrm{A}\ (\leq 300\ \mu\mathrm{A})$  |  $C_{\mathrm{tot}} = 1.000\ \mathrm{nF}$  |  PSRR: ${-31.3} \rightarrow {-40.0}\ \mathrm{dB}$',
+             color=INK, fontsize=7.55, fontweight='bold', ha='left', va='center')
+
+    # (b) Direct Stage 3a vs Stage 3b (+ 12-corner envelope!)
+    axP.fill_between(f3b, env_min, env_max, color=NAVY, alpha=0.14, label='Stage 3b: 12-corner envelope')
+    axP.semilogx(f3a, db(h3a), color=RED, ls='--', lw=1.65, label='Stage 3a: First pass (−31.3 dB)')
+    axP.semilogx(f3b, db(h3b), color=NAVY, lw=2.0, label='Stage 3b: Proposed LDO (1.8 V)')
+    axP.axhline(-40, color=SUB, ls='-.', lw=0.95, label='Target (−40 dB)')
+    pk_b = int(np.argmax(env_max))
+    axP.scatter([f3b[pk_b]], [env_max[pk_b]], s=20, color=NAVY, zorder=5)
+    axP.annotate(f'12-corner worst:\n{env_max[pk_b]:.2f} dB @ {f3b[pk_b]/1e6:.0f} MHz',
+                 xy=(f3b[pk_b], env_max[pk_b]), xytext=(1.5e4, -15),
+                 arrowprops=dict(arrowstyle='->', color=NAVY, lw=0.95, shrinkB=4),
+                 fontsize=7.8, color=NAVY, fontweight='bold')
+    style_log(axP, ylim=(-102, 8))
+    axP.set_xlabel('Frequency (Hz)')
+    axP.set_ylabel(r'PSRR = $|V_{\mathrm{out}}/V_{\mathrm{in}}|$ (dB)')
+    axP.set_title('(b) PSRR Improvement: −31.3 → −40.0 dB', loc='left', fontsize=9.8, fontweight='bold', color=INK)
+    axP.legend(loc='lower left', fontsize=7.4)
+
+    # (c) Gate error comparison: Stage 3a vs Stage 3b
+    axT.semilogx(f3a, db(np.abs(1.0 - g3a)), color=RED, ls='--', lw=1.6, label='Stage 3a gate error')
+    axT.semilogx(f3b, db(np.abs(1.0 - g3b)), color=NAVY, lw=1.9, label='Stage 3b gate error')
+    axT.semilogx(f3b, db(r3b), color=SUB, ls=':', lw=1.4, label=r'Stage 3b $|v_r / v_{\mathrm{in}}|$')
+    f_cmp = 3.5e8
+    y_a = float(np.interp(f_cmp, f3a, db(np.abs(1.0 - g3a))))
+    y_b = float(np.interp(f_cmp, f3b, db(np.abs(1.0 - g3b))))
+    axT.annotate('', xy=(f_cmp, y_b), xytext=(f_cmp, y_a),
+                 arrowprops=dict(arrowstyle='<->', color=NAVY, lw=1.1))
+    axT.text(f_cmp * 0.48, 0.5 * (y_a + y_b) + 3.0, f'{y_b - y_a:.0f} dB lower\n@ 350 MHz',
+             color=NAVY, fontsize=7.6, fontweight='bold', ha='right', va='center')
+    style_log(axT, xlim=(1e4, 1e10), ylim=(-65, 6))
+    axT.set_xlabel('Frequency (Hz)')
+    axT.set_ylabel('Error Magnitude (dB)')
+    axT.set_title('(c) High-Frequency Gate-Tracking Gain', loc='left', fontsize=9.8, fontweight='bold', color=INK)
+    axT.legend(loc='lower right')
+
+    fig.subplots_adjust(left=0.03, right=0.985, top=0.90, bottom=0.14)
+    fig.savefig(OUT / 'stage3b_floor_breaking.png', dpi=300, facecolor='white')
+    plt.close(fig)
+
+
+# ---------------------------------------------------------------------------
+# STAGE 4: Practical Closure — Cff, Rg, Cascoded Real Bias & Start-Up
+# ---------------------------------------------------------------------------
+def make_stage4_fig(s4):
+    fig, (axL, axPM, axSU) = plt.subplots(1, 3, figsize=(13.8, 4.35), facecolor='white',
+                                          gridspec_kw={'wspace': 0.28})
+
+    # (a) Cff effect on 8 -> 10 mA (10 ns) load step
     for t, y, lab, col, ls in [
-        (s4['t_no'], s4['y_no'], 'Without Cff (−44 mV — FAIL)', '#c0392b', '--'),
-        (s4['t_with'], s4['y_with'], 'With Cff = 8 pF (−17 mV — PASS)', '#1b8a5a', '-'),
+        (s4['t_no'], s4['y_no'], r'Without $C_{\mathrm{ff}}$ (−44.5 mV)', RED, '--'),
+        (s4['t_with'], s4['y_with'], r'With $C_{\mathrm{ff}} = 8\ \mathrm{pF}$ (−16.8 mV)', NAVY, '-'),
     ]:
         k = (t > 19e-6) & (t < 26e-6)
         v0 = np.interp(19.5e-6, t, y)
-        axL.plot((t[k] - 20e-6) * 1e6, (y[k] - v0) * 1e3, color=col, ls=ls, lw=1.9, label=lab)
-    axL.axhline(-20, color='#2c3e50', ls='-.', lw=1.0, label='Spec (±20 mV)')
-    axL.set_xlim(-0.5, 5.0); axL.set_ylim(-52, 6)
-    axL.grid(True, color='#dddddd', lw=0.6)
-    axL.set_xlabel('Time from 8→10 mA Step (µs)')
-    axL.set_ylabel('ΔVout (mV)')
-    axL.set_title('Stage 4a: Cff Fixes Load-Step Droop')
-    axL.legend(loc='lower right', fontsize=7.5)
+        axL.plot((t[k] - 20e-6) * 1e6, (y[k] - v0) * 1e3, color=col, ls=ls, lw=1.8, label=lab)
+    axL.axhline(-20, color=SUB, ls='-.', lw=0.95, label='Spec (±20 mV)')
+    axL.axhline(0, color=GRID, lw=0.7, zorder=0)
+    axL.set_xlim(-0.4, 4.5)
+    axL.set_ylim(-50, 6)
+    axL.grid(True, color=GRID, lw=0.55)
+    style_axes(axL)
+    axL.set_xlabel(r'Time from $8 \rightarrow 10\ \mathrm{mA}$ Step ($\mu$s)')
+    axL.set_ylabel(r'$\Delta V_{\mathrm{out}}$ (mV)')
+    axL.set_title(r'(a) $C_{\mathrm{ff}}$: Load-Step & 1 MHz Noise (18.5 nV/$\sqrt{\mathrm{Hz}}$)',
+                  loc='left', fontsize=9.3, fontweight='bold', color=INK)
+    axL.legend(loc='lower right')
 
-    # Plot 2: Cff effect on Output Noise
-    axN.loglog(s4['fn_no'], s4['n_no'] * 1e9, color='#c0392b', ls='--', lw=1.8, label='Without Cff (104 nV/√Hz @ 1 MHz)')
-    axN.loglog(s4['fn_with'], s4['n_with'] * 1e9, color='#1b8a5a', lw=2.0, label='With Cff = 8 pF (18.4 nV/√Hz)')
-    axN.axhline(20, color='#2c3e50', ls='-.', lw=1.0, label='Spec (20 nV/√Hz @ 1 MHz)')
-    axN.axvline(1e6, color='#888', ls=':', lw=1.0)
-    axN.set_xlim(1e3, 1e8); axN.set_ylim(1, 500)
-    axN.grid(True, which='both', color='#e2e2e2', lw=0.5)
-    axN.set_xlabel('Frequency (Hz)')
-    axN.set_ylabel('Output Noise (nV/√Hz)')
-    axN.set_title('Stage 4b: Cff Cuts Noise by ~5.7×')
-    axN.legend(loc='lower left', fontsize=7.5)
+    # (b) Rg effect on light-load crossover & phase margin (1.71 V)
+    axPM.semilogx(s4['loads'] * 1e3, s4['fu_no'], 'o--', color=RED, lw=1.5, ms=4.0,
+                  label=f"Without $R_g$ ({s4['fu_no'][0]:.2f} MHz @ 10 µA)")
+    axPM.semilogx(s4['loads'] * 1e3, s4['fu_with'], 's-', color=NAVY, lw=1.8, ms=4.0,
+                  label=f"With $R_g = 36\\ \\mathrm{{k}}\\Omega$ ({s4['fu_with'][0]:.2f} MHz)")
+    axPM.set_ylim(0, 25)
+    axPM.grid(True, which='major', color=GRID, lw=0.55)
+    style_axes(axPM)
+    axPM.set_xlabel('Load Current (mA)')
+    axPM.set_ylabel(r'Unity-Gain Bandwidth $f_u$ (MHz)')
+    axPM.set_title(r'(b) $R_g$: Light-Load BW & Stability (PM $\geq 49^\circ$)',
+                   loc='left', fontsize=9.3, fontweight='bold', color=INK)
+    axPM.text(9.0, 2.2, r'Cascoded $V_{\mathrm{ref}}$ bias:' + '\n' + r'$T_0 = 81\text{–}96\ \mathrm{dB},\ \phi_0 = 0^\circ$',
+              color=NAVY, fontsize=7.8, ha='right', va='bottom')
+    axPM.legend(loc='upper left')
 
-    # Plot 3: Rg effect on Light-Load Crossover Bandwidth (1.71 V)
-    axFU.semilogx(s4['loads'] * 1e3, s4['fu_no'], 'o--', color='#c0392b', lw=1.8, ms=4.5,
-                  label=f"Without Rg (drops to {s4['fu_no'][0]:.2f} MHz @ 10 µA)")
-    axFU.semilogx(s4['loads'] * 1e3, s4['fu_with'], 's-', color='#1b8a5a', lw=2.0, ms=4.5,
-                  label=f"With Rg = 20 kΩ ({s4['fu_with'][0]:.2f} MHz, ~4× higher)")
-    axFU.set_ylim(0, 24)
-    axFU.grid(True, which='both', color='#e2e2e2', lw=0.5)
-    axFU.set_xlabel('Load Current (mA)')
-    axFU.set_ylabel('Unity-Gain Bandwidth fu (MHz)')
-    axFU.set_title('Stage 4c: Rg Prevents Light-Load BW Collapse')
-    axFU.legend(loc='upper left', fontsize=7.5)
+    # (c) 100% real-transistor start-up from 0 V (no behavioral bias sources)
+    styles = [(NAVY, '-', 1.8), (SUB, '--', 1.4), (RED, ':', 1.5)]
+    for (lab, ts, vo), (col, ls, lw) in zip(s4['su_traces'], styles):
+        axSU.plot(ts, vo, color=col, ls=ls, lw=lw, label=lab)
+    axSU.axhline(1.40, color=GRID, ls='-', lw=0.8, zorder=0)
+    axSU.axhspan(1.386, 1.414, color='#EEF2F6', alpha=0.9, zorder=0, label=r'1.4 V $\pm 1\%$ band')
+    axSU.set_xlim(0, 10)
+    axSU.set_ylim(0, 1.55)
+    axSU.grid(True, color=GRID, lw=0.55)
+    style_axes(axSU)
+    axSU.set_xlabel(r'Time from $V_{\mathrm{in}}$ Ramp ($\mu$s)')
+    axSU.set_ylabel(r'$V_{\mathrm{out}}$ (V)')
+    axSU.set_title('(c) 100% Real-Bias Start-Up (18/18 Cases Pass)',
+                   loc='left', fontsize=9.3, fontweight='bold', color=INK)
+    axSU.legend(loc='lower right', fontsize=7.4)
 
-    fig.tight_layout(pad=1.0)
-    fig.savefig(OUT / 'stage4_closure.png', dpi=200, bbox_inches='tight')
+    fig.subplots_adjust(left=0.055, right=0.985, top=0.90, bottom=0.14)
+    fig.savefig(OUT / 'stage4_closure.png', dpi=300, facecolor='white')
     plt.close(fig)
 
 
 def main():
-    print('Running Stage 0 (5T-OTA baseline)...')
-    f0, h0, g0 = sim_stage0()
-    print('Running Stage 1 (Plain 100x mirror)...')
-    f1, h1, g1 = sim_stage1()
-    print('Running Stage 2 (+Vds tracking, no Cn)...')
-    f2, h2, g2, r2 = sim_stage2()
-    print('Running Stage 3 (+Cn = 1 pF, full NCM-LDO)...')
-    f3, h3, g3, r3 = sim_stage3()
-    print('Running Stage 4 (Cff & Rg ablations)...')
-    s4 = sim_stage4()
-
-    make_stage0_fig(f0, h0, g0)
-    make_stage1_fig(f0, h0, f1, h1, g1)
-    make_stage2_fig(f0, h0, f1, h1, f2, h2, r2)
-    make_stage3_fig(f0, h0, f1, h1, f2, h2, f3, h3, g3, r3)
+    print('Running forward-ablation LTspice suite (Stages 0 -> 4)...')
+    s0, s1, s2, s3a, s3b, s4 = run_all_sims()
+    make_stage0_fig(s0)
+    make_stage1_fig(s0, s1)
+    make_stage2_fig(s0, s1, s2)
+    make_stage3a_fig(s0, s2, s3a)
+    make_stage3b_fig(s3a, s3b)
     make_stage4_fig(s4)
 
-    for name, f, h in [('Stage 0 (5T-OTA)', f0, h0),
-                       ('Stage 1 (Plain Mirror)', f1, h1),
-                       ('Stage 2 (+Vds Track)', f2, h2),
-                       ('Stage 3 (+Cn NCM-LDO)', f3, h3)]:
-        y = db(h)
-        i = int(np.argmax(y))
-        dc = float(y[0])
-        at1m = float(np.interp(1e6, f, y))
-        print(f'{name:24s} | DC: {dc:6.1f} dB | 1 MHz: {at1m:6.1f} dB | Worst: {y[i]:6.1f} dB @ {f[i]/1e6:.2f} MHz')
-    print(f"Stage 4a (no Cff vs Cff) | 1 MHz noise: {np.interp(1e6, s4['fn_no'], s4['n_no'])*1e9:.1f} -> {np.interp(1e6, s4['fn_with'], s4['n_with'])*1e9:.1f} nV/rtHz")
-    print(f"Stage 4c (no Rg  vs Rg ) | min PM (1.89V): {s4['pm_no'].min():.1f} -> {s4['pm_with'].min():.1f} deg")
-    print('Saved figures to', OUT)
+    for name, f, h in [
+        ('Stage 0  (5T-OTA)', s0[0], s0[1]),
+        ('Stage 1  (Plain Mirror)', s1[0], s1[1]),
+        ('Stage 2  (+Vds Track)', s2[0], s2[1]),
+        ('Stage 3a (+Cn First Pass)', s3a[0], s3a[1]),
+        ('Stage 3b (Proposed -40 dB)', s3b[0], s3b[1]),
+    ]:
+        y = db(h); i = int(np.argmax(y))
+        print(f'{name:28s} | DC: {y[0]:6.1f} dB | 1 MHz: {np.interp(1e6, f, y):6.1f} dB | Worst: {y[i]:6.2f} dB @ {f[i]/1e6:.1f} MHz')
+    print(f"Stage 3b 12-corner worst     | {s3b[5].max():.2f} dB")
+    print(f"Stage 4  1 MHz noise         | {np.interp(1e6, s4['fn_no'], s4['n_no'])*1e9:.1f} -> {np.interp(1e6, s4['fn_with'], s4['n_with'])*1e9:.1f} nV/rtHz")
+    print('Saved 300-DPI IEEE-style figures to', OUT)
 
 
 if __name__ == '__main__':

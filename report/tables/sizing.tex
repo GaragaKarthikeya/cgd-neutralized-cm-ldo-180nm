@@ -2,8 +2,8 @@
 \centering
 \caption{Transistor sizes and simulated operating point (1.8 V, 10 mA)}
 \label{tab:sizing}
-\footnotesize
-\setlength{\tabcolsep}{1.6pt}
+\scriptsize
+\setlength{\tabcolsep}{1.5pt}
 \begin{tabular}{@{}llcccc@{}}
 \toprule
 Device & Role & $W$ ($\mu$m) / $L$ & $I_D$ & $g_m/I_D$ & $g_mr_o$ \\
@@ -13,21 +13,25 @@ M$_{\rm REF}$ & Mirror reference & 6.309 / 180 nm & 106.5 $\mu$A & 6.8 & 19 \\
 M$_{\rm C}$ & Cascode ($r=V_{\rm OUT}$) & 50 / 180 nm & 106.5 $\mu$A & 16.9 & 50 \\
 M$_{\rm CN}$ & Driver cascode & 20 / 540 nm & 127.2 $\mu$A & 11.9 & 119 \\
 M$_{\rm DRV}$ & Driver & 24 / 1 $\mu$m & 127.2 $\mu$A & 9.2 & 47 \\
-M$_{\rm PI1,2}$ & EA input pair & 20 / 540 nm & 25.1 $\mu$A & 12.8 & 105 \\
-M$_{\rm NL1,2}$ & EA mirror load & 3 / 540 nm & 25.1 $\mu$A & 10.3 & 100 \\
-M$_{\rm TAIL}$ & EA tail mirror & 42 / 540 nm & 50.3 $\mu$A & 13.0 & 84 \\
-M$_{\rm FO}$ & Follower ($V_{\rm OUT}$) & 8 / 180 nm & 6.3 $\mu$A & 24.2 & 34 \\
-M$_{\rm FR}$ & Follower ($r$) & 8 / 180 nm & 6.3 $\mu$A & 24.2 & 34 \\
-M$_{1,2}$ & Tracking pair & 22 / 180 nm & 48.8 $\mu$A & 21.5 & 33 \\
-M$_{\rm L1,2}$ & Tracking load & 6 / 180 nm & 48.8 $\mu$A & 10.7 & 63 \\
-M$_{\rm BN0,1}$ & Bias master (NMOS) & 0.9 / 540 nm & 3.0 $\mu$A & 15.0 & 107 \\
-M$_{\rm BP0}$ & Bias mirror (PMOS) & 2.6 / 540 nm & 3.1 $\mu$A & 12.9 & 119 \\
-M$_{\rm BO,BR}$ & Follower bias ($2\times$) & 2 / 540 nm & 6.3 $\mu$A & 15.4 & 129 \\
-M$_{\rm BTA}$ & Tracking tail mirror & 36 / 540 nm & 96.8 $\mu$A & 15.9 & 40 \\
+M$_{\rm PI1,2}$ & EA input pair & 20 / 540 nm & 23.9 $\mu$A & 13.0 & 106 \\
+M$_{\rm NL1,2}$ & EA mirror load & 3 / 540 nm & 23.9 $\mu$A & 10.6 & 101 \\
+M$_{\rm TAIL}$ & EA tail mirror & 72 / 540 nm & 47.7 $\mu$A & 15.5 & 31 \\
+M$_{\rm TAILC}$ & EA tail cascode & 100 / 540 nm & 47.7 $\mu$A & 17.0 & 44 \\
+M$_{\rm FO}$ & Follower ($V_{\rm OUT}$) & 8 / 180 nm & 4.7 $\mu$A & 24.7 & 34 \\
+M$_{\rm FR}$ & Follower ($r$) & 8 / 180 nm & 4.7 $\mu$A & 24.7 & 34 \\
+M$_{1,2}$ & Tracking pair & 22 / 180 nm & 50.3 $\mu$A & 21.5 & 33 \\
+M$_{\rm L1,2}$ & Tracking load & 6 / 180 nm & 50.3 $\mu$A & 10.5 & 63 \\
+M$_{\rm BN1,2}$ & Bias ref sink ($2\times$) & 2.6 / 540 nm & 2.8 $\mu$A & 20.0 & 103 \\
+M$_{\rm BN1C,2C}$ & Bias NMOS cascode ($2\times$) & 4 / 540 nm & 2.8 $\mu$A & 21.9 & 112 \\
+M$_{\rm BP0}$ & Bias PMOS mirror & 4 / 540 nm & 2.8 $\mu$A & 15.6 & 126 \\
+M$_{\rm BPC}$ & PMOS cascode bias & 0.8 / 540 nm & 2.8 $\mu$A & 7.8 & 92 \\
+M$_{\rm BP2,2C}$ & Bias $V_{\rm CN}$ branch & 4 / 540 nm & 2.6 $\mu$A & 15.5 & 43 \\
+M$_{\rm BO,BR}$ & Follower bias ($2\times$) & 4.2 / 540 nm & 4.7 $\mu$A & 19.9 & 134 \\
+M$_{\rm BTA}$ & Tracking tail mirror & 104 / 540 nm & 99.7 $\mu$A & 20.2 & 61 \\
 \midrule
 M$_{\rm SP}$ & Start-up detector & 1 / 4 $\mu$m & 16 nA & -- & -- \\
 M$_{\rm SN,SD}$ & Start-up detector & 2 / 540 nm & 16 nA & -- & -- \\
-M$_{\rm KU}$ & Start-up kick (OD) & 2 / 2 $\mu$m & off & -- & -- \\
+M$_{\rm KU}$ & Start-up kick (OD) & 4 / 1 $\mu$m & off & -- & -- \\
 M$_{\rm KU2}$ & Start-up kick ($V_{\rm CN}$) & 4 / 1 $\mu$m & off & -- & -- \\
 \bottomrule
 \end{tabular}

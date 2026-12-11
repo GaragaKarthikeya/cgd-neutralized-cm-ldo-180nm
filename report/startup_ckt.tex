@@ -1,7 +1,7 @@
 % Start-up kick (powered from VIN)
 \begin{circuitikz}[line width=.6pt,font=\fontsize{8}{9}\selectfont]
 \ctikzset{bipoles/length=.85cm,transistors/scale=1.0,tripoles/mos style/arrows,tripoles/pmos style/nocircle}
-\draw[line width=.85pt] (-.3,4.0) node[left]{$V_{\rm IN}$} -- (4.4,4.0);
+\draw[line width=.85pt] (-.3,4.0) node[left]{$V_{\rm IN}$} -- (6.2,4.0);
 \node[pmos] (sp) at (1.2,3.1) {};
 \draw (sp.S) -- (1.2,4.0); \fill (1.2,4.0) circle(1pt);
 \draw (sp.G) -- ++(-.3,0) node[left]{$V_{\rm OUT}$};
@@ -13,13 +13,19 @@
 \coordinate (sdn) at (1.2,.75); \fill (sdn) circle(1pt);
 \draw (sd.G) -- ++(-.25,0) |- (sdn);
 \draw (sd.S) -- (1.2,-.8) node[ground]{};
-\node[nmos] (ku) at (3.6,2.2) {};
-\draw (ku.D) -- (3.6,4.0); \fill (3.6,4.0) circle(1pt);
+\node[nmos] (ku) at (3.4,2.2) {};
+\draw (ku.D) -- (3.4,4.0); \fill (3.4,4.0) circle(1pt);
 \draw (k) -- (ku.G);
-\node[above] at (2.4,2.2){$k$};
-\draw (ku.S) -- (3.6,.9) coordinate(od) -- (4.4,.9) node[right]{OD};
+\node[above] at (2.2,2.2){$k$};
+\draw (ku.S) -- (3.4,.9) coordinate(od) -- (4.15,.9) node[right]{OD};
 \fill (od) circle(1pt);
-\draw (od) to[R,l_=$R_Z$] (3.6,-.4) to[C,l_=$C_Z$] (3.6,-1.4) node[ground]{};
+\draw (od) to[R,l_=$R_Z$] (3.4,-.4) to[C,l_=$C_Z$] (3.4,-1.4) node[ground]{};
+\node[nmos] (ku2) at (5.5,2.2) {};
+\draw (ku2.D) -- (5.5,4.0); \fill (5.5,4.0) circle(1pt);
+\draw (ku.G) ++(-.35,0) coordinate(k2) -- ++(0,.9) -| (ku2.G); \fill (k2) circle(1pt);
+\draw (ku2.S) -- (5.5,.9) coordinate(vcn) -- (6.2,.9) node[right]{$V_{\rm CN}$};
+\fill (vcn) circle(1pt);
+\draw (vcn) to[C,l_=$C_{\rm CN}$] (5.5,-1.4) node[ground]{};
 \node[right] at (1.45,3.1){M$_{\rm SP}$}; \node[right] at (1.45,1.4){M$_{\rm SN}$}; \node[right] at (1.45,.0){M$_{\rm SD}$};
-\node[right] at (3.85,2.45){M$_{\rm KU}$};
+\node[right] at (3.65,2.45){M$_{\rm KU}$}; \node[right] at (5.75,2.45){M$_{\rm KU2}$};
 \end{circuitikz}

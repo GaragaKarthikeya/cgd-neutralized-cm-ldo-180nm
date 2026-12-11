@@ -41,14 +41,14 @@ def results():
 \setlength{\tabcolsep}{2pt}
 \begin{tabular}{@{}lccc@{}}
 \toprule
-Parameter & Target & NCM-LDO & Status \\
+Parameter & Target & Proposed & Status \\
 \midrule
 """ + body + r"""
 \bottomrule
 \end{tabular}
 
 \vspace{2pt}
-\parbox{\columnwidth}{\scriptsize LTspice, typical models, 27$^\circ$C, ideal reference and bias sources.
+\parbox{\columnwidth}{\scriptsize LTspice, typical models, 27$^\circ$C, 100\% real-transistor cascoded $V_{\rm REF}$-referenced bias (0 pA DC from $V_{\rm REF}$).
 \textsuperscript{a}Over 1.71/1.8/1.89 V, 8/10 mA, current-source and resistive loads (12 cases).
 \textsuperscript{b}At 1.8 V, 10 mA; supply current minus load current.
 \textsuperscript{c}$V_{\rm IN}$ ramps of 0.1/10/100 $\mu$s to 1.71/1.89 V, 140-$\Omega$/10-mA/no load (18 cases); settling to 1\% after the ramp ends; peak """ + f"{S['startup_peak_max_V']:.3f}" + r""" V.}
@@ -58,9 +58,11 @@ Parameter & Target & NCM-LDO & Status \\
 
 def sizing():
     role = dict(Mpass='Pass device', Mref='Mirror reference', Mc='Cascode ($r=V_{\\rm OUT}$)', Mcn='Driver cascode',
-                Mdrv='Driver', Mpi1='EA input pair', Mnl1='EA mirror load', Mtail='EA tail mirror',
+                Mdrv='Driver', Mpi1='EA input pair', Mnl1='EA mirror load', Mtail='EA tail mirror', Mtailc='EA tail cascode',
                 Mfo='Follower ($V_{\\rm OUT}$)', Mfr='Follower ($r$)', M1='Tracking pair', Ml1='Tracking load',
-                Mbn0='Bias master (NMOS)', Mbp0='Bias mirror (PMOS)', Mbo='Follower bias ($2\\times$)', Mbta='Tracking tail mirror')
+                Mbn1='Bias ref sink ($2\\times$)', Mbn1c='Bias NMOS cascode ($2\\times$)',
+                Mbp0='Bias PMOS mirror', Mbpc='PMOS cascode bias', Mbp2='Bias $V_{\\rm CN}$ branch',
+                Mbo='Follower bias ($2\\times$)', Mbta='Tracking tail mirror')
     devs = {m['name']: m for m in devices()}
     rows = []
     for n, r in role.items():
@@ -70,8 +72,9 @@ def sizing():
         sym = n.replace('M', 'M$_{', 1) + '}$' if n != 'M1' else 'M$_{1,2}$'
         sym = {'Mpi1': 'M$_{\\rm PI1,2}$', 'Mnl1': 'M$_{\\rm NL1,2}$', 'Ml1': 'M$_{\\rm L1,2}$', 'Mpass': 'M$_{\\rm PASS}$',
                'Mref': 'M$_{\\rm REF}$', 'Mc': 'M$_{\\rm C}$', 'Mcn': 'M$_{\\rm CN}$', 'Mdrv': 'M$_{\\rm DRV}$',
-               'Mfo': 'M$_{\\rm FO}$', 'Mfr': 'M$_{\\rm FR}$', 'Mtail': 'M$_{\\rm TAIL}$',
-               'Mbn0': 'M$_{\\rm BN0,1}$', 'Mbp0': 'M$_{\\rm BP0}$', 'Mbo': 'M$_{\\rm BO,BR}$',
+               'Mfo': 'M$_{\\rm FO}$', 'Mfr': 'M$_{\\rm FR}$', 'Mtail': 'M$_{\\rm TAIL}$', 'Mtailc': 'M$_{\\rm TAILC}$',
+               'Mbn1': 'M$_{\\rm BN1,2}$', 'Mbn1c': 'M$_{\\rm BN1C,2C}$', 'Mbp0': 'M$_{\\rm BP0}$',
+               'Mbpc': 'M$_{\\rm BPC}$', 'Mbp2': 'M$_{\\rm BP2,2C}$', 'Mbo': 'M$_{\\rm BO,BR}$',
                'Mbta': 'M$_{\\rm BTA}$'}.get(n, sym)
         Id = f"{m['Id']*1e3:.2f} mA" if m['Id'] > 1e-3 else f"{m['Id']*1e6:.1f} $\\mu$A"
         rows.append(f"{sym} & {r} & {W} / {L} & {Id} & {m['gm_id']:.1f} & {m['gmro']:.0f} \\\\")
@@ -86,8 +89,8 @@ def sizing():
 \centering
 \caption{Transistor sizes and simulated operating point (1.8 V, 10 mA)}
 \label{tab:sizing}
-\footnotesize
-\setlength{\tabcolsep}{1.6pt}
+\scriptsize
+\setlength{\tabcolsep}{1.5pt}
 \begin{tabular}{@{}llcccc@{}}
 \toprule
 Device & Role & $W$ ($\mu$m) / $L$ & $I_D$ & $g_m/I_D$ & $g_mr_o$ \\
@@ -103,7 +106,7 @@ def budget():
     devs = {m['name']: m for m in devices()}
     irg = devs['Mref']['vgs'] / D['Rg']
     items = [('Mirror reference ($I_D/N$)', devs['Mref']['Id']), ('$R_G$ (gate pull-up)', irg),
-             ('Self-bias master ($2\\times$)', devs['Mbn0']['Id'] + devs['Mbn1']['Id']),
+             ('Cascoded bias branches ($3\\times$)', devs['Mbn1']['Id'] + devs['Mbn2']['Id'] + devs['Mbp2']['Id']),
              ('Error-amplifier tail', devs['Mtail']['Id']),
              ('Tracking followers ($2\\times$)', devs['Mbo']['Id'] + devs['Mbr']['Id']),
              ('Tracking pair tail', devs['Mbta']['Id']), ('Feedback divider', 1.4 / (D['Rtop'] + D['Rbot'])),

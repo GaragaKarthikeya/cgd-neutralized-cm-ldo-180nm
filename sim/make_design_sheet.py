@@ -151,11 +151,11 @@ put('gmdrv', 'gm,drv', '{gmiddrv}*{idrv}', 'A/V', sim=md['gm'], fmt='0.000E+00')
 put('idwdrv', 'Mdrv Id/W', lookup('n', 1.08e-6, 9, 0.4, 'id_w'), 'A/m',
     sim=md['Id'] / (um(md['W']) * 1e-6), comment='Techplot NMOS at the nearest L = 1.08 um, |VDS|=0.4 V (drawn L = 1 um, simulated |VDS| = 0.30 V)')
 put('wdrv', 'Mdrv W', '{idrv}/{idwdrv}*1E6', 'um', sim=um(md['W']), fmt='0.0')
-put('ibias', 'Self-bias master (Mbn0 + Mbn1)', 6e-6, 'A', sim=DEV['Mbn0']['Id'] + DEV['Mbn1']['Id'], choice=True, fmt='0.0E+00',
-    comment='Vout-powered Rb1/Rb2/Mbn0/Mbp0/Mbn1 generates vbn, vbp, and vcn (~1.0 V, Ccn=2pF): zero ideal bias sources')
+put('ibias', 'Cascoded bias branches (Mbn1 + Mbn2 + Mbp2)', 8.2e-6, 'A', sim=DEV['Mbn1']['Id'] + DEV['Mbn2']['Id'] + DEV['Mbp2']['Id'], choice=True, fmt='0.0E+00',
+    comment='Cascoded Vref-referenced bias (0 pA DC from Vref = 0.5 V) generates vbp, OUT-referenced vbpc, and vcn (~1.0 V, Ccn=2pF)')
 put('itrk', 'Tracking pair current (each side, real Mbta)', D['It'], 'A', sim=DEV['Mbta']['Id'] / 2, choice=True, fmt='0.0E+00')
 put('gmidtrk', 'Tracking pair gm/Id', 21, '1/V', sim=m1['gm_id'], choice=True, comment='Weak inversion, single tail (no Rdeg) + Rd/Cd gc damper (1.4k/2.6pF)')
-put('iflw', 'Follower current (each, real Mbo/Mbr + Csh=1pF)', D['If'], 'A', sim=DEV['Mbo']['Id'], choice=True, fmt='0.0E+00', comment='DC level-shift only; Csh bypasses AC so follower bias drops to 6.3 uA')
+put('iflw', 'Follower current (each, real Mbo/Mbr + Csh=1pF)', D['If'], 'A', sim=DEV['Mbo']['Id'], choice=True, fmt='0.0E+00', comment='DC level-shift only; Csh bypasses AC so follower bias drops to 4.7 uA')
 
 step('Step 7: Compensation (output-pole dominant, lag-lead, feed-forward)')
 put('cout', 'Cout', D['Cout'], 'F', choice=True, fmt='0.00E+00')

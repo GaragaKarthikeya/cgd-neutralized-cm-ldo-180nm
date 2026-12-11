@@ -1,15 +1,26 @@
-# simulation scratch
+# Simulation scratch & Python caches
 .work/
 __pycache__/
 *.py[cod]
-# LTspice outputs regenerated from the schematic
+
+# LTspice outputs regenerated from design/NCM_LDO.asc
 *.raw
 *.log
 *.net
 *.db
 *.bak
-# LaTeX build files (report.pdf is kept)
+
+# LaTeX build artifacts (report/report.pdf is tracked)
 report/*.aux
 report/*.out
 report/*.synctex.gz
 report/build.log
+
+# Virtual environments
+.venv/
+venv/
+
+# Office / LibreOffice temporary lock files
+.~lock.*
+~$*.pptx
+~$*.xlsx
