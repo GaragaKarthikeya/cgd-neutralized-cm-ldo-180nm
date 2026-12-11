@@ -328,16 +328,16 @@ def build_deck():
          'Excellent up to 4 MHz, but lacks broadband suppression across 10–500 MHz SerDes harmonics.'),
         ('Lim et al., JSSC 2018 [4]\nAdaptive Body-Gate ASRC',
          '65 nm\n240 pF', '≤ −36 dB\n10 kHz–1 GHz', 'Low-Iq\nadaptive',
-         'Broadband to 1 GHz, but injects ripple into pass body-gate (needs triple-well + adaptive tuning loop).'),
+         'Broadband to 1 GHz, but PMOS body-injection needs adaptive tuning loop + risks well-diode forward bias; −36 dB < −40 dB.'),
         ('Lee & Kim, JSSC 2024 [5]\nDomino-Like-Buffered (DLB)',
          '28 nm\n50 pF', '≤ −28 dB\n10 Hz–1 GHz', 'Low-Iq\nOPD',
          'Recent 28-nm multi-stage buffered OPD LDO; achieves −28 dB (still 12 dB above our −40 dB target).'),
         ('Iriarte & Marinas, US8928296 [3]\nRegulated-Cascode Mirror LDO',
          'General\nCMOS', 'Cancels gm\nand gds', 'Mirror\nratio N',
-         'Fits 310 mV headroom with no triple-well; leaves N·Cgd HF hump -> our exact starting point.'),
+         'Fits 310 mV headroom (unlike NMOS follower / series cascode); leaves N·Cgd HF hump → our exact starting point.'),
         ('This Work (180 nm, LTspice)\nCgd-Neutralized Mirror LDO',
          '180 nm\n1.000 nF', '≤ −40.0 dB\n10 Hz–10 GHz', '297 µA\n(real bias)',
-         'Extends [3] with CN neutralization + 3 zero-power floor-breaking trades inside 1 nF & 300 µA.'),
+         'Extends [3] with CN neutralization + 3 zero-power floor-breaking trades inside 1 nF & 300 µA (TT sim vs silicon [1]–[5]).'),
     ]
     tl = sl5.shapes.add_table(len(lit_rows) + 1, 5, Inches(0.55), Inches(1.16), Inches(12.23), Inches(4.92)).table
     for j, cw in enumerate([Inches(2.85), Inches(1.30), Inches(1.62), Inches(1.08), Inches(5.38)]):
@@ -354,15 +354,17 @@ def build_deck():
                        align=PP_ALIGN.LEFT if j in (0, 4) else PP_ALIGN.CENTER, fill=bg)
 
     add_takeaway(sl5, 'Decision From Literature:',
-                 'Rather than copying off-chip FFRC [1] or triple-well body injection [4], we built on the VDS-matched current mirror [3] and added capacitive Cgd neutralization to cover 10 Hz–10 GHz inside 1 nF.')
+                 '310 mV headroom rules out an NMOS follower (needs charge pump → VCO spurs) or series isolator; we built on the VDS-matched mirror [3] and added capacitive Cgd neutralization to cover 10 Hz–10 GHz inside 1 nF.')
     add_notes(sl5, (
         "ACT 1 · SLIDE 5 (~75 s — SHOW RESEARCH DEPTH):\n"
-        "- Walk Prof. Sakshi through why we surveyed prior IEEE JSSC literature before picking a topology:\n"
-        "  • El-Nozahi JSSC 2010 [1] invented FFRC (-56 dB to 10 MHz) — awesome, but requires a 4 uF off-chip cap.\n"
-        "  • Park/Silva-Martinez JSSC 2014 [2] went cap-less with a replica — great to 4 MHz, misses 10-500 MHz.\n"
-        "  • Lim JSSC 2018 [4] hit -36 dB out to 1 GHz in 65 nm — but relies on adaptive body-gate injection.\n"
-        "  • ADI's US 8,928,296 [3] showed how a regulated-cascode current mirror cancels gm & gds with a single PMOS pass stage.\n"
-        "- Our contribution: extend [3] with Cgd neutralization (CN), break the -31 dB neutralization floor to -40 dB inside 300 uA without extra current, and close 100% real-transistor biasing & start-up."
+        "- First rule out the two textbook shortcuts: (a) NMOS pass FET needs Vg ~ 2.1 V > 1.71 V (charge pump = switching spurs into VCO!), (b) series cascode/pre-regulator eats too much of our 310 mV headroom.\n"
+        "- Walk Prof. Sakshi through the 4 canonical IEEE JSSC high-PSR PMOS families:\n"
+        "  • El-Nozahi JSSC 2010 [1] invented FFRC (-56 dB to 10 MHz) — requires 4 uF off-chip cap.\n"
+        "  • Park/Silva-Martinez JSSC 2014 [2] went cap-less in 180 nm (-56 dB to 4 MHz, 80 uA) — misses 10–500 MHz SerDes band.\n"
+        "  • Lim JSSC 2018 [4] hit -36 dB (10 kHz–1 GHz) in 65 nm — uses PMOS N-well body injection + adaptive tuning loop (well-capacitance & forward-bias risk on large ripple, and -36 dB < -40 dB).\n"
+        "  • Lee & Kim JSSC 2024 [5] hit -28 dB (10 Hz–1 GHz) in 28 nm with 50 pF using domino-like buffered OPD.\n"
+        "  • ADI's US 8,928,296 [3] showed how a regulated-cascode current mirror cancels gm & gds in a single PMOS pass stage.\n"
+        "- Be transparent: [1]–[5] are measured silicon; ours is 180-nm TT LTspice (mismatch & PVT addressed on Slide 19 & B1)."
     ))
 
     # =========================================================================
