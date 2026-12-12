@@ -18,23 +18,24 @@ def netlist(vin=1.8, load=10e-3, ac=True, loop=False, d=D):
     vsrc = f"Vin vin 0 {vin}" + (" AC 1" if ac else "") if isinstance(vin, (int, float)) else f"Vin vin 0 {vin}"
     ld = f"RL out 0 {load[1:]}" if isinstance(load, str) and load.startswith('R') else f"Iload out 0 {load}"
     lb = f"{d['Lbias']*1e9:g}n"
+    lbc = f"{d['Lbias_c']*1e6:g}u"
     s = [vsrc,
          # real cascoded Vref-referenced bias network (0 pA DC from Vref = 0.5 V; zero ideal bias sources)
-         f"Mbp0 vbp vbp out out pmos292p W={d['Wbp0']*1e6:g}u L={lb}",
-         f"Mbn1c vbp vcn bn1m 0 nmos292p W={d['Wbn_c']*1e6:g}u L={lb}",
+         f"Mbp0 vbp vbp out out pmos292p W={d['Wbp0']*1e6:g}u L={lbc}",
+         f"Mbn1c vbp vcn bn1m 0 nmos292p W={d['Wbn_c']*1e6:g}u L={lbc}",
          f"Mbn1 bn1m refd 0 0 nmos292p W={d['Wbn1']*1e6:g}u L={lb}",
-         f"Mbpc vbpc vbpc out out pmos292p W={d['Wpc']*1e6:g}u L={lb}",
-         f"Mbn2c vbpc vcn bn2m 0 nmos292p W={d['Wbn_c']*1e6:g}u L={lb}",
+         f"Mbpc vbpc vbpc out out pmos292p W={d['Wpc']*1e6:g}u L={lbc}",
+         f"Mbn2c vbpc vcn bn2m 0 nmos292p W={d['Wbn_c']*1e6:g}u L={lbc}",
          f"Mbn2 bn2m refd 0 0 nmos292p W={d['Wbn1']*1e6:g}u L={lb}",
-         f"Mbp2 bp2m vbp out out pmos292p W={d['Wbp0']*1e6:g}u L={lb}",
-         f"Mbp2c vcn vbpc bp2m bp2m pmos292p W={2*d['Wbp0']*1e6:g}u L={lb}",
+         f"Mbp2 bp2m vbp out out pmos292p W={d['Wbp0']*1e6:g}u L={lbc}",
+         f"Mbp2c vcn vbpc bp2m bp2m pmos292p W={2*d['Wbp0']*1e6:g}u L={lbc}",
          f"Rbcn vcn bcnl {d['Rbcn']}",
          f"Mbcn bcnl bcnl 0 0 nmos292p W={d['Wbcn']*1e6:g}u L={lb}",
          f"Ccn vcn 0 {d['Ccn']}",
          # error amplifier (supply = out, cascoded PMOS tail Mtail + Mtailc)
          f"Rtop out fbd {d['Rtop']}", f"Rbot fbd 0 {d['Rbot']}", f"Cff out fbd {d['Cff']}", f"Vref refd 0 {d['Vref']}",
-         f"Mtail tpm vbp out out pmos292p W={d['Wtail']*1e6:g}u L={lb}",
-         f"Mtailc tp vbpc tpm tpm pmos292p W={d['Wtc']*1e6:g}u L={lb}",
+         f"Mtail tpm vbp out out pmos292p W={d['Wtail']*1e6:g}u L={lbc}",
+         f"Mtailc tp vbpc tpm tpm pmos292p W={d['Wtc']*1e6:g}u L={lbc}",
          f"Mpi1 a2 refd tp tp pmos292p W={d['Wpi']*1e6:g}u L={d['Lea']*1e9:g}n",
          f"Mpi2 od {'fbg' if loop else 'fbd'} tp tp pmos292p W={d['Wpi']*1e6:g}u L={d['Lea']*1e9:g}n",
          f"Mnl1 a2 a2 0 0 nmos292p W={d['Wnl']*1e6:g}u L={d['Lea']*1e9:g}n",

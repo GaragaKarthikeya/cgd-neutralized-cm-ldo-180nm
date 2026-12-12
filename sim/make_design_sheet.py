@@ -179,7 +179,7 @@ _t0 = float(_t[np.argmax(_r['v(out)'].real > 0.1)] - 100e-9)
 put('vthsd', 'Detector stack: |VGS| per device (weak inversion)', lookup('n', 540e-9, 22, 0.4, 'vgs'), 'V', choice=False,
     comment='Techplot NMOS L=540n at gm/Id = 22 (the stack carries only ~nA-uA)')
 put('vtrip', 'Trip point ~ 2 VGS (Msn + Msd)', '2*{vthsd}', 'V', sim=_trip[0], comment='Must lie above 0 and below the regulated 1.4 V with margin')
-put('ikick', 'Kick current into OD (Mku, W/L 2/2 um)', 60e-6, 'A', sim=_trip[1], fmt='0.0E+00', choice=True, comment='Overcomes backward Mpi2/Mtail clamp at 1.71 V; off to pA once regulated')
+put('ikick', 'Kick current into OD (Mku, W/L 2.6/2 um)', 60e-6, 'A', sim=_trip[1], fmt='0.0E+00', choice=True, comment='Overcomes backward Mpi2/Mtail clamp at 1.71 V; off to pA once regulated')
 put('tdel', 'Delay before Vout rises ~ Cz*VGS(Mdrv)/Ikick', '{cz}*0.6/{ikick}', 's', sim=_t0, fmt='0.00E+00',
     comment='OD must charge Cz up to the driver threshold; Cz holds the kick, so the hand-over does not chatter')
 

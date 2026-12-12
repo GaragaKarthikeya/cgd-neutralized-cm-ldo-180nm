@@ -7,7 +7,7 @@ A fully integrated, **100% real-transistor-biased** low-dropout regulator in 180
 
 > **Deliverables**  
 > 📄 **IEEE Report:** [`report/report.pdf`](report/report.pdf) ·
-> 🎞️ **24-Slide Presentation:** [`presentation/Cgd_Neutralized_Current_Mirror_LDO.pptx`](presentation/Cgd_Neutralized_Current_Mirror_LDO.pptx) ·
+> 🎞️ **24-Slide Beamer Presentation:** [`presentation/slides.pdf`](presentation/slides.pdf) ([`slides.tex`](presentation/slides.tex)) ·
 > 🔌 **LTspice Schematic:** [`design/NCM_LDO.asc`](design/NCM_LDO.asc) ·
 > 📊 **$g_m/I_D$ Design Sheet:** [`design_sheet/NCM_LDO_Design.xlsx`](design_sheet/NCM_LDO_Design.xlsx) ·
 > ✅ **Verified Metrics:** [`results/specs.json`](results/specs.json)
@@ -61,7 +61,7 @@ New to the repo? Start with [`report/report.pdf`](report/report.pdf) or the 24-s
 ```text
 ├── design/                  # Standalone LTspice schematic (NCM_LDO.asc) — open & run .ac PSRR
 ├── design_sheet/            # Step-by-step gm/Id hand vs. SPICE workbook (NCM_LDO_Design.xlsx)
-├── presentation/            # 24-slide visual journey deck (Cgd_Neutralized_Current_Mirror_LDO.pptx)
+├── presentation/            # 24-slide 16:9 LaTeX Beamer deck (slides.tex -> slides.pdf)
 ├── report/                  # IEEE conference paper (report.tex, circuitikz schematics, report.pdf)
 ├── ablation/                # Publication-grade forward-ablation figures (journey/ + backup1–3)
 ├── results/                 # Single verified metrics file (specs.json) consumed by tables & slides
@@ -108,15 +108,17 @@ cd sim
 ..\.venv\Scripts\python.exe make_figures.py        # -> report/figures/*
 ..\.venv\Scripts\python.exe make_tables.py         # -> report/tables/*
 
-# 3. Regenerate presentation figures & 24-slide PowerPoint deck
+# 3. Regenerate presentation figures & compile 24-slide LaTeX Beamer deck
 ..\.venv\Scripts\python.exe make_cover_hero.py
 ..\.venv\Scripts\python.exe make_journey_figs.py
 ..\.venv\Scripts\python.exe make_backup_figs.py
-..\.venv\Scripts\python.exe make_slides.py         # -> presentation/Cgd_Neutralized_Current_Mirror_LDO.pptx
+..\.venv\Scripts\python.exe make_deliverables_preview.py
+cd ..\presentation
+pdflatex slides.tex; pdflatex slides.tex           # -> presentation/slides.pdf
 
 # 4. Recompile the IEEE report
 cd ..\report
-pdflatex report.tex && pdflatex report.tex         # -> report/report.pdf
+pdflatex report.tex; pdflatex report.tex           # -> report/report.pdf
 ```
 
 ---

@@ -16,39 +16,44 @@ import ncm
 OUT = ROOT / 'ablation'
 OUT.mkdir(exist_ok=True)
 
-INK = '#18181B'
-SUB = '#52525B'
-GRID = '#E7E5E0'
-NAVY = '#1B4D3E'
-RED = '#A63A2B'
-GHOST = '#A1A1AA'
+INK = '#111111'
+SUB = '#444444'
+GRID = '#E5E5E5'
+NAVY = '#111111'
+RED = '#A62626'
+GHOST = '#888888'
 
 plt.rcParams.update({
-    'font.family': 'sans-serif',
-    'font.sans-serif': ['Arial', 'Helvetica', 'DejaVu Sans'],
-    'mathtext.fontset': 'stixsans',
-    'font.size': 9.0,
+    'font.family': 'serif',
+    'font.serif': ['STIXGeneral', 'Times New Roman', 'DejaVu Serif'],
+    'mathtext.fontset': 'stix',
+    'font.size': 9.4,
     'axes.edgecolor': INK,
     'axes.linewidth': 0.8,
     'axes.labelcolor': INK,
-    'axes.labelsize': 9.3,
-    'axes.titlesize': 9.7,
+    'axes.labelsize': 9.8,
+    'axes.titlesize': 10.2,
     'xtick.color': INK,
     'ytick.color': INK,
-    'xtick.labelsize': 8.3,
-    'ytick.labelsize': 8.3,
+    'xtick.labelsize': 8.6,
+    'ytick.labelsize': 8.6,
     'xtick.direction': 'in',
     'ytick.direction': 'in',
-    'legend.fontsize': 7.9,
-    'legend.frameon': False,
+    'xtick.top': True,
+    'ytick.right': True,
+    'legend.fontsize': 8.2,
+    'legend.frameon': True,
+    'legend.facecolor': 'white',
+    'legend.edgecolor': '#CCCCCC',
+    'legend.framealpha': 0.95,
 })
 
 
 def style_axes(ax):
-    ax.spines['top'].set_visible(False)
-    ax.spines['right'].set_visible(False)
-    ax.spines['left'].set_color(INK)
-    ax.spines['bottom'].set_color(INK)
+    for s in ('top', 'right', 'left', 'bottom'):
+        ax.spines[s].set_visible(True)
+        ax.spines[s].set_color(INK)
+        ax.spines[s].set_linewidth(0.75)
 
 
 def style_log(ax, xlim=(10, 1e10), ylim=(-100, 8), ystep=20):

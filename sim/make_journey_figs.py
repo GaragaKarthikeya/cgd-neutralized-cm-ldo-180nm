@@ -26,23 +26,28 @@ JOUT = ROOT / 'ablation' / 'journey'
 JOUT.mkdir(parents=True, exist_ok=True)
 
 plt.rcParams.update({
-    'font.family': 'sans-serif',
-    'font.sans-serif': ['Arial', 'Helvetica', 'DejaVu Sans'],
-    'mathtext.fontset': 'stixsans',
-    'font.size': 10.0,
+    'font.family': 'serif',
+    'font.serif': ['STIXGeneral', 'Times New Roman', 'DejaVu Serif'],
+    'mathtext.fontset': 'stix',
+    'font.size': 10.2,
     'axes.edgecolor': INK,
-    'axes.linewidth': 0.9,
+    'axes.linewidth': 0.85,
     'axes.labelcolor': INK,
-    'axes.labelsize': 10.5,
-    'axes.titlesize': 11.0,
+    'axes.labelsize': 10.8,
+    'axes.titlesize': 11.2,
     'xtick.color': INK,
     'ytick.color': INK,
-    'xtick.labelsize': 9.2,
-    'ytick.labelsize': 9.2,
+    'xtick.labelsize': 9.4,
+    'ytick.labelsize': 9.4,
     'xtick.direction': 'in',
     'ytick.direction': 'in',
+    'xtick.top': True,
+    'ytick.right': True,
     'legend.fontsize': 9.0,
-    'legend.frameon': False,
+    'legend.frameon': True,
+    'legend.facecolor': 'white',
+    'legend.edgecolor': '#CCCCCC',
+    'legend.framealpha': 0.95,
 })
 
 
@@ -53,16 +58,15 @@ def setup_wide_schem(ax):
     ax.axis('off')
 
 
-def draw_note_col(ax, x0, y_top, heading, bullets, accent=NAVY):
-    """Right-hand clean intuition column beside a giant schematic (strictly monochrome + single accent)."""
-    ax.plot([x0 - 0.35, x0 - 0.35], [0.55, 5.75], color=GRID, lw=1.0)
-    ax.text(x0, y_top, heading, color=accent, fontsize=11.0, fontweight='bold', ha='left', va='top')
-    y = y_top - 0.52
-    for title, desc in bullets:
-        ax.plot([x0, x0], [y - 0.56, y + 0.06], color=accent, lw=2.2)
-        ax.text(x0 + 0.22, y + 0.02, title, color=INK, fontsize=9.6, fontweight='bold', ha='left', va='top')
-        ax.text(x0 + 0.22, y - 0.30, desc, color=SUB, fontsize=8.7, ha='left', va='top')
-        y -= 1.18
+def draw_note_col(ax, x0, y_top, heading, bullets, accent=INK):
+    """Right-hand plain academic notes column beside a schematic (no colored pitch-deck bars)."""
+    ax.plot([x0 - 0.35, x0 - 0.35], [0.55, 5.75], color='#CCCCCC', lw=0.75)
+    ax.text(x0, y_top, heading, color=INK, fontsize=11.0, fontweight='bold', ha='left', va='top')
+    y = y_top - 0.54
+    for idx, (title, desc) in enumerate(bullets, start=1):
+        ax.text(x0, y + 0.02, f'{idx}. {title}', color=INK, fontsize=9.8, fontweight='bold', ha='left', va='top')
+        ax.text(x0 + 0.28, y - 0.32, desc, color=SUB, fontsize=8.9, ha='left', va='top')
+        y -= 1.20
 
 
 # =============================================================================
@@ -96,7 +100,7 @@ def fig02_system_blindspot(fc, hc, fn, hn):
                 arrowprops=dict(arrowstyle='-|>', color=RED, lw=1.25, mutation_scale=10))
     ax.plot([4.45, 4.45], [y_rail, 4.53], color=INK, lw=1.1)
     ax.scatter([4.45], [y_rail], s=18, color=INK, zorder=5)
-    blk(3.25, 3.35, 2.4, 1.18, 'On-Chip LDO', r'1.4 V, $\leq 1\ \mathrm{nF}$', ec=NAVY, fill='#F7F6F3', tc=NAVY, lw=1.5)
+    blk(3.25, 3.35, 2.4, 1.18, 'On-Chip LDO', r'1.4 V, $\leq 1\ \mathrm{nF}$', ec=INK, fill='white', tc=INK, lw=1.5)
     ax.plot([5.65, 7.25], [3.94, 3.94], color=NAVY, lw=1.35)
     ax.annotate('', xy=(7.30, 3.94), xytext=(6.85, 3.94),
                 arrowprops=dict(arrowstyle='-|>', color=NAVY, lw=1.35, mutation_scale=10))
@@ -368,7 +372,7 @@ def fig08_stage2_schem():
     wire(ax, [mref['D'], (mref['D'][0], 3.78), (mc['S'][0], 3.78), mc['S']], NAVY); dot(ax, mref['D'][0], 3.78, NAVY)
     ax.text(3.55, 3.98, r'node $r = V_{\mathrm{out}}$', color=NAVY, fontsize=8.8, fontweight='bold', ha='right')
 
-    ta = draw_amp(ax, 1.95, 3.00, color=NAVY, fill='#F7F6F3', label='TA', sub=r'powered from $V_{\mathrm{out}}$', scale=0.72)
+    ta = draw_amp(ax, 1.95, 3.00, color=INK, fill='white', label='TA', sub=r'powered from $V_{\mathrm{out}}$', scale=0.72)
     wire(ax, [ta['out'], mc['G']], NAVY)
     wire(ax, [ta['m'], (0.85, ta['m'][1]), (0.85, 3.78), (mref['D'][0], 3.78)], NAVY)
     wire(ax, [ta['p'], (0.45, ta['p'][1])], NAVY)
@@ -564,7 +568,7 @@ def fig12_stage3b_levers():
     xs = [0.15, 4.25, 8.35]
     w_card = 3.90
     for x, (tag, title, lines) in zip(xs, cards):
-        ax.add_patch(Rectangle((x, 0.92), w_card, 3.85, facecolor='#F7F6F3', edgecolor=GRID, lw=1.0, zorder=1))
+        ax.add_patch(Rectangle((x, 0.92), w_card, 3.85, facecolor='white', edgecolor='#AAAAAA', lw=0.85, zorder=1))
         ax.add_patch(Rectangle((x, 4.70), w_card, 0.08, facecolor=NAVY, edgecolor='none', zorder=2))
         ax.text(x + 0.18, 4.46, tag, color=NAVY, fontsize=8.0, fontweight='bold', ha='left', va='top')
         ax.text(x + 0.18, 4.10, title, color=INK, fontsize=10.0, fontweight='bold', ha='left', va='top')
@@ -676,7 +680,7 @@ def fig16_startup():
     for lab, tr, ld, vf, col, ls, lw in cases_a:
         t, r = startup.run_startup(tr, ld, vf, after=14e-6)
         ax1.plot(t*1e6, r['v(out)'].real, color=col, ls=ls, lw=lw, label=lab)
-    ax1.axhspan(1.386, 1.414, color='#EDF3F0', alpha=0.9, zorder=0, label=r'$1.4\ \mathrm{V} \pm 1\%$ band')
+    ax1.axhspan(1.386, 1.414, color='#F0F0F0', alpha=0.95, zorder=0, label=r'$1.4\ \mathrm{V} \pm 1\%$ band')
     ax1.set_xlim(0, 18); ax1.set_ylim(0, 1.55); ax1.grid(True, color=GRID, lw=0.55); style_axes(ax1)
     ax1.set_xlabel(r'Time ($\mu$s)'); ax1.set_ylabel(r'$V_{\mathrm{out}}$ (V)')
     ax1.set_title('(a) Fast & Medium Supply Ramps (140 Ω Load, Zero Behavioral Bias)', loc='left', fontsize=10.2, fontweight='bold', color=INK)
@@ -688,7 +692,7 @@ def fig16_startup():
     ax2.plot(t1*1e6, r1['v(out)'].real, color=NAVY, lw=2.1, label='1.71 V, 100 µs ramp, 10 mA sink ($V_{\\mathrm{out}}$)')
     ax2.plot(t2*1e6, r2['v(out)'].real, color=SUB, ls='--', lw=1.7, label='1.89 V, 100 µs ramp, no load ($V_{\\mathrm{out}}$)')
     ax2.plot(t1*1e6, r1['v(k)'].real, color=RED, ls=':', lw=1.7, label='Kick node $k$ (drops to 0.22 V $\\rightarrow$ $I_{\\mathrm{Mku}} < 1$ pA)')
-    ax2.axhspan(1.386, 1.414, color='#EEF2F6', alpha=0.9, zorder=0)
+    ax2.axhspan(1.386, 1.414, color='#F0F0F0', alpha=0.95, zorder=0)
     ax2.set_xlim(0, 120); ax2.set_ylim(0, 1.60); ax2.grid(True, color=GRID, lw=0.55); style_axes(ax2)
     ax2.set_xlabel(r'Time ($\mu$s)'); ax2.set_ylabel('Voltage (V)')
     ax2.set_title('(b) Slow 100-µs Ramp & Automatic Kick Shut-Off (18/18 Pass)', loc='left', fontsize=10.2, fontweight='bold', color=INK)

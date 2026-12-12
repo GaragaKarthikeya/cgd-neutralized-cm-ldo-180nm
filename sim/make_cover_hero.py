@@ -13,26 +13,30 @@ import conventional, ncm
 JOUT = ROOT / 'ablation' / 'journey'
 JOUT.mkdir(parents=True, exist_ok=True)
 
-INK = '#18181B'
-SUB = '#52525B'
-GRID = '#E7E5E0'
-PINE = '#1B4D3E'
-RUST = '#A63A2B'
-TINT = '#F7F1EE'
+INK = '#111111'
+SUB = '#444444'
+GRID = '#E5E5E5'
+PINE = '#111111'
+RUST = '#A62626'
+TINT = '#F3F3F3'
 
 plt.rcParams.update({
-    'font.family': 'sans-serif',
-    'font.sans-serif': ['Arial', 'Helvetica', 'DejaVu Sans'],
-    'mathtext.fontset': 'stixsans',
-    'font.size': 9.2,
+    'font.family': 'serif',
+    'font.serif': ['STIXGeneral', 'Times New Roman', 'DejaVu Serif'],
+    'mathtext.fontset': 'stix',
+    'font.size': 9.4,
     'axes.edgecolor': INK,
-    'axes.linewidth': 0.85,
+    'axes.linewidth': 0.8,
     'axes.labelcolor': INK,
     'xtick.color': INK,
     'ytick.color': INK,
     'xtick.direction': 'in',
     'ytick.direction': 'in',
-    'legend.frameon': False,
+    'xtick.top': True,
+    'ytick.right': True,
+    'legend.frameon': True,
+    'legend.facecolor': 'white',
+    'legend.edgecolor': '#CCCCCC',
 })
 
 fc, hc = conventional.psrr(1.8, 10e-3)
@@ -56,8 +60,10 @@ ax.text(fc[pk] * 0.65, -47, f'−{db(hc)[pk] - y_p:.0f} dB\n@ 2.8 MHz',
 
 ax.text(2.2e7, 4.5, 'VCO jitter band\n(1–500 MHz)', color=RUST, fontsize=8.2, fontweight='bold', ha='center', va='center')
 
-ax.spines['top'].set_visible(False)
-ax.spines['right'].set_visible(False)
+for s in ('top', 'right', 'left', 'bottom'):
+    ax.spines[s].set_visible(True)
+    ax.spines[s].set_color(INK)
+    ax.spines[s].set_linewidth(0.75)
 ax.set_xlim(10, 1e10)
 ax.set_ylim(-100, 10)
 ax.xaxis.set_major_locator(LogLocator(base=10, numticks=12))

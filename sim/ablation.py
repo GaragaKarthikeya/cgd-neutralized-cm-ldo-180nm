@@ -22,46 +22,51 @@ import conventional, ncm, startup
 OUT = ROOT / 'ablation'
 OUT.mkdir(exist_ok=True)
 
-# Bespoke editorial hardware palette (Deep Forest Pine + Muted Terracotta + Warm Charcoal)
-INK = '#18181B'
-SUB = '#52525B'
-GHOST = '#A1A1AA'
-GHOST2 = '#D4D4D8'
-GRID = '#E7E5E0'
-NAVY = '#1B4D3E'   # Primary accent: Deep Forest Pine (zero generic AI blue)
-RED = '#A63A2B'    # Secondary accent: Muted Terracotta / Oxblood
-TINT = '#F7F1EE'   # Subtle warm tint for uncorrected VCO band
+# Plain academic IEEE palette (pure black, neutral gray, muted crimson accent)
+INK = '#111111'
+SUB = '#444444'
+GHOST = '#888888'
+GHOST2 = '#BDBDBD'
+GRID = '#E5E5E5'
+NAVY = '#111111'   # Primary active curve / schematic accent: crisp academic black
+RED = '#A62626'    # Secondary contrast (baseline / leak / failure): classic IEEE crimson
+TINT = '#F3F3F3'   # Subtle neutral gray band shading
 
 plt.rcParams.update({
-    'font.family': 'sans-serif',
-    'font.sans-serif': ['Arial', 'Helvetica', 'DejaVu Sans'],
-    'mathtext.fontset': 'stixsans',
-    'font.size': 9.0,
+    'font.family': 'serif',
+    'font.serif': ['STIXGeneral', 'Times New Roman', 'DejaVu Serif'],
+    'mathtext.fontset': 'stix',
+    'font.size': 9.2,
     'axes.edgecolor': INK,
     'axes.linewidth': 0.8,
     'axes.labelcolor': INK,
-    'axes.labelsize': 9.3,
-    'axes.titlesize': 9.8,
+    'axes.labelsize': 9.5,
+    'axes.titlesize': 10.0,
     'xtick.color': INK,
     'ytick.color': INK,
-    'xtick.labelsize': 8.3,
-    'ytick.labelsize': 8.3,
+    'xtick.labelsize': 8.5,
+    'ytick.labelsize': 8.5,
     'xtick.direction': 'in',
     'ytick.direction': 'in',
+    'xtick.top': True,
+    'ytick.right': True,
     'xtick.major.width': 0.7,
     'ytick.major.width': 0.7,
     'xtick.minor.width': 0.45,
     'ytick.minor.width': 0.45,
-    'legend.fontsize': 7.9,
-    'legend.frameon': False,
+    'legend.fontsize': 8.2,
+    'legend.frameon': True,
+    'legend.facecolor': 'white',
+    'legend.edgecolor': '#CCCCCC',
+    'legend.framealpha': 0.95,
 })
 
 
 def style_axes(ax):
-    ax.spines['top'].set_visible(False)
-    ax.spines['right'].set_visible(False)
-    ax.spines['left'].set_color(INK)
-    ax.spines['bottom'].set_color(INK)
+    for s in ('top', 'right', 'left', 'bottom'):
+        ax.spines[s].set_visible(True)
+        ax.spines[s].set_color(INK)
+        ax.spines[s].set_linewidth(0.75)
 
 
 def style_log(ax, xlim=(10, 1e10), ylim=(-92, 8)):
