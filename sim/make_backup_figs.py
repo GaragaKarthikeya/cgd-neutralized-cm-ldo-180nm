@@ -23,25 +23,29 @@ NAVY = '#111111'
 RED = '#A62626'
 GHOST = '#888888'
 
+# Shown at ~45 % of drawn size on a 16:9 slide: scale every font so labels stay legible.
+FS = 1.5
+FS_LEG = 1.2
+
 plt.rcParams.update({
     'font.family': 'serif',
     'font.serif': ['STIXGeneral', 'Times New Roman', 'DejaVu Serif'],
     'mathtext.fontset': 'stix',
-    'font.size': 9.4,
+    'font.size': 9.4*FS,
     'axes.edgecolor': INK,
     'axes.linewidth': 0.8,
     'axes.labelcolor': INK,
-    'axes.labelsize': 9.8,
-    'axes.titlesize': 10.2,
+    'axes.labelsize': 9.8*FS,
+    'axes.titlesize': 10.2*FS,
     'xtick.color': INK,
     'ytick.color': INK,
-    'xtick.labelsize': 8.6,
-    'ytick.labelsize': 8.6,
+    'xtick.labelsize': 8.6*FS,
+    'ytick.labelsize': 8.6*FS,
     'xtick.direction': 'in',
     'ytick.direction': 'in',
     'xtick.top': True,
     'ytick.right': True,
-    'legend.fontsize': 8.2,
+    'legend.fontsize': 8.2*FS_LEG,
     'legend.frameon': True,
     'legend.facecolor': 'white',
     'legend.edgecolor': '#CCCCCC',
@@ -92,11 +96,11 @@ def make_backup1():
     ax1.axvline(0, color=GRID, ls=':', lw=1.0)
     ax1.axvspan(-10, 10, color='#F3F4F6', alpha=0.8, zorder=0)
     ax1.text(0, -33.2, r'Optimum $C_N = 0.62\ \mathrm{pF}$' + '\nbalances $C_{gd}(V_{SD})$',
-             color=NAVY, fontsize=7.9, fontweight='bold', ha='center', va='bottom')
+             color=NAVY, fontsize=7.9*FS, fontweight='bold', ha='center', va='bottom')
     ax1.annotate(r'±10% mismatch: $\leq -36\ \mathrm{dB}$',
                  xy=(10, w189[5]), xytext=(1.5, -35.6),
                  arrowprops=dict(arrowstyle='->', color=RED, lw=0.9, shrinkB=4),
-                 fontsize=7.8, color=RED)
+                 fontsize=7.8*FS, color=RED)
     ax1.set_xlim(-16, 16)
     ax1.set_ylim(-43, -31)
     ax1.set_xticks(deltas)
@@ -105,7 +109,7 @@ def make_backup1():
     ax1.set_xlabel(r'$C_N$ Deviation from Nominal 0.62 pF (%)')
     ax1.set_ylabel('Worst-Case PSRR, 10 Hz–10 GHz (dB)')
     ax1.set_title(r'(a) Saddle-Point Balancing of $C_{gd}(V_{SD})$ Across Line Voltage', loc='left',
-                  fontsize=9.6, fontweight='bold', color=INK)
+                  fontsize=9.6*FS, fontweight='bold', color=INK)
     ax1.legend(loc='lower center')
 
     ax2.semilogx(curves[-10][0], curves[-10][1], color=RED, ls='--', lw=1.5, label=r'$C_N - 10\%$ (0.56 pF)')
@@ -115,8 +119,8 @@ def make_backup1():
     style_log(ax2, xlim=(1e4, 1e10), ylim=(-82, -25), ystep=10)
     ax2.set_xlabel('Frequency (Hz)')
     ax2.set_ylabel('Worst-Line PSRR (dB)')
-    ax2.set_title(r'(b) Worst-Line PSRR Under $\pm 10\%$ $C_N$ Mismatch (3-Bit Trim Target)', loc='left',
-                  fontsize=9.6, fontweight='bold', color=INK)
+    ax2.set_title(r'(b) PSRR Under $\pm 10\%$ $C_N$ Mismatch', loc='left',
+                  fontsize=9.6*FS, fontweight='bold', color=INK)
     ax2.legend(loc='lower center')
 
     fig.subplots_adjust(left=0.06, right=0.985, top=0.90, bottom=0.14)
@@ -174,30 +178,28 @@ def make_backup2():
     axM.annotate('', xy=(1e2, db(T_new)[10]), xytext=(1e2, db(T_old)[10]),
                  arrowprops=dict(arrowstyle='<->', color=NAVY, lw=1.2))
     axM.text(1.5e2, 0.5 * (db(T_new)[10] + db(T_old)[10]),
-             f'+{db(T_new)[0] - db(T_old)[0]:.1f} dB true DC gain\n(minor loop broken)',
-             color=NAVY, fontsize=7.9, fontweight='bold', ha='left', va='center')
+             f'+{db(T_new)[0] - db(T_old)[0]:.1f} dB\n(minor loop\nbroken)',
+             color=NAVY, fontsize=7.4*FS, fontweight='bold', ha='left', va='center')
     style_log(axM, xlim=(10, 1e9), ylim=(-35, 100), ystep=20)
     axM.set_xlabel('Frequency (Hz)')
     axM.set_ylabel(r'Loop Gain Magnitude $|T(j\omega)|$ (dB)')
     axM.set_title('(a) Broken-Loop Magnitude: Minor Positive Loop Eliminated', loc='left',
-                  fontsize=9.6, fontweight='bold', color=INK)
+                  fontsize=9.6*FS, fontweight='bold', color=INK)
     axM.legend(loc='lower left')
 
     axP.semilogx(f_old, ph_old, color=RED, ls='--', lw=1.7, label=r'Naive bias ($\phi_0 = -180^\circ$: unbroken $T_{\mathrm{pos}} > 1$)')
     axP.semilogx(f_new, ph_new, color=NAVY, lw=2.0, label=rf'Cascoded bias ($\phi_0 = 0^\circ$, PM = ${info_new["pm_deg"]:.1f}^\circ$)')
     axP.axhline(-180, color=SUB, ls='-.', lw=0.9)
     axP.axhline(0, color=GRID, lw=0.7, zorder=0)
-    axP.text(1.8e1, -78,
-             r'Key insight: PMOS cascode gate $v_{bpc}$' + '\n' + r'must track $V_{\mathrm{out}}$ 1:1 ($\Delta V_{SD,\mathrm{tail}} \approx 0$),',
-             color=NAVY, fontsize=7.6, ha='left', va='center')
-    axP.text(1.8e1, -118,
-             r'cutting $v_{tp}/v_{\mathrm{out}}$: $+0.038 \rightarrow +0.0008$' + '\n' + r'and $v_{cn}/v_{\mathrm{out}}$: $+0.52 \rightarrow +0.003$.',
-             color=SUB, fontsize=7.4, ha='left', va='center')
+    axP.text(1.5e1, -125,
+             r'$v_{bpc}$ tracks $V_{\mathrm{out}}$ 1:1:' + '\n' + r'$v_{tp}/v_{\mathrm{out}}$: $+0.038 \rightarrow +0.0004$' + '\n'
+             + r'$v_{cn}/v_{\mathrm{out}}$: $+0.52 \rightarrow +0.002$',
+             color=NAVY, fontsize=7.4*FS, ha='left', va='center')
     style_log(axP, xlim=(10, 1e9), ylim=(-220, 20), ystep=45)
     axP.set_xlabel('Frequency (Hz)')
     axP.set_ylabel(r'Loop Phase $\angle T(j\omega)$ (deg)')
     axP.set_title('(b) Broken-Loop Phase: Textbook 0° DC Phase Restored', loc='left',
-                  fontsize=9.6, fontweight='bold', color=INK)
+                  fontsize=9.6*FS, fontweight='bold', color=INK)
     axP.legend(loc='lower left')
 
     fig.subplots_adjust(left=0.06, right=0.985, top=0.90, bottom=0.14)
@@ -225,8 +227,8 @@ def make_backup3():
     style_log(axB, xlim=(10, 1e9), ylim=(-35, 115), ystep=25)
     axB.set_xlabel('Frequency (Hz)')
     axB.set_ylabel(r'$|T(j\omega)|$ (dB)')
-    axB.set_title('(a) Open-Loop Gain Across Load (1.89 V)', loc='left', fontsize=9.4, fontweight='bold', color=INK)
-    axB.legend(loc='lower left', fontsize=7.3)
+    axB.set_title('(a) Open-Loop Gain Across Load (1.89 V)', loc='left', fontsize=9.4*FS, fontweight='bold', color=INK)
+    axB.legend(loc='lower left', fontsize=7.3*FS_LEG)
 
     # (b) Phase Margin vs Load at 1.71 V & 1.89 V
     loads = np.array([1e-5, 1e-4, 1e-3, 8e-3, 10e-3])
@@ -240,7 +242,7 @@ def make_backup3():
     style_axes(axPM)
     axPM.set_xlabel('Load Current (mA)')
     axPM.set_ylabel('Phase Margin (deg)')
-    axPM.set_title(r'(b) Unconditional Stability (Min PM = 49.0°)', loc='left', fontsize=9.4, fontweight='bold', color=INK)
+    axPM.set_title(r'(b) Unconditional Stability (Min PM = 48.9°)', loc='left', fontsize=9.4*FS, fontweight='bold', color=INK)
     axPM.legend(loc='lower right')
 
     # (c) 10 ns Line Step (1.71 <-> 1.89 V, 10 mA)
@@ -249,16 +251,17 @@ def make_backup3():
     k = (t >= 18e-6) & (t <= 66e-6)
     axLS.plot((t[k] - 20e-6) * 1e6, (y[k] - b) * 1e3, color=NAVY, lw=1.6)
     axLS.axhline(0, color=GRID, lw=0.7, zorder=0)
-    axLS.text(2.5, 0.65, r'$1.71 \rightarrow 1.89\ \mathrm{V}$ (10 ns)', color=SUB, fontsize=7.6)
-    axLS.text(25, -0.58, r'Peak error: $-0.36 / +0.51\ \mathrm{mV}$' + '\n(4× lower than Stage 3a)',
-              color=NAVY, fontsize=7.7, fontweight='bold')
+    axLS.text(2.5, 0.65, r'$1.71 \rightarrow 1.89\ \mathrm{V}$ (10 ns)', color=SUB, fontsize=7.6*FS)
+    lo, hi = (y[t > 20e-6].min() - b) * 1e3, (y[t > 20e-6].max() - b) * 1e3   # same as spec_check.py
+    axLS.text(9, -0.6, f'Peak error: ${lo:+.2f} / {hi:+.2f}$ mV' + '\n(4× lower than Stage 3a)',
+              color=NAVY, fontsize=7.7*FS, fontweight='bold')
     axLS.set_xlim(-2, 46)
     axLS.set_ylim(-0.85, 0.85)
     axLS.grid(True, color=GRID, lw=0.55)
     style_axes(axLS)
     axLS.set_xlabel(r'Time from $1.71 \rightarrow 1.89\ \mathrm{V}$ Edge ($\mu$s)')
     axLS.set_ylabel(r'$\Delta V_{\mathrm{out}}$ (mV)')
-    axLS.set_title('(c) 10-ns Line-Step Transient (10 mA)', loc='left', fontsize=9.4, fontweight='bold', color=INK)
+    axLS.set_title('(c) 10-ns Line-Step Transient (10 mA)', loc='left', fontsize=9.4*FS, fontweight='bold', color=INK)
 
     fig.subplots_adjust(left=0.055, right=0.985, top=0.90, bottom=0.14)
     fig.savefig(OUT / 'backup3_bode_pm_line.png', dpi=300, facecolor='white')

@@ -3,6 +3,7 @@
 % -----------------------------------------------------------------------------
 % Plain academic style: one font family for text and math (Latin Modern),
 % black on white, no boxes, no colour blocks, no decorative elements.
+% One accent colour (accent) marks "where we are" in the PSRR scoreboard.
 % -----------------------------------------------------------------------------
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
@@ -31,6 +32,8 @@
 
 \graphicspath{{../ablation/journey/}{../ablation/}}
 
+\definecolor{accent}{RGB}{165,35,35}
+
 \newcommand{\Vin}{V_{\mathrm{IN}}}
 \newcommand{\Vout}{V_{\mathrm{OUT}}}
 \newcommand{\Cout}{C_{\mathrm{OUT}}}
@@ -43,6 +46,29 @@
     \includegraphics[width=\textwidth,height=0.70\textheight,keepaspectratio]{#2}\par
     \vfill
     \raggedright\small #3\par
+    \vspace{0.15cm}
+  \end{frame}
+}
+
+% PSRR scoreboard: worst-case PSRR after each design stage; #1 = current stage (0-4) is highlighted
+\newcommand{\sbstage}[3]{\ifnum#1=#2{\color{accent}\textbf{#3}}\else{\color{black!45}#3}\fi}
+\newcommand{\scoreboard}[1]{%
+  {\scriptsize\color{black!55}Worst PSRR:\enspace
+   \sbstage{#1}{0}{Conv.\ 0\,dB}\enspace$\rightarrow$\enspace
+   \sbstage{#1}{1}{Mirror $-24.4$}\enspace$\rightarrow$\enspace
+   \sbstage{#1}{2}{$V_{DS}$ $-23.0$}\enspace$\rightarrow$\enspace
+   \sbstage{#1}{3}{$C_N$ $-31.4$}\enspace$\rightarrow$\enspace
+   \sbstage{#1}{4}{Final $-40.01$\,dB}}%
+}
+
+% Step slide: figure slide with the scoreboard above the caption
+\newcommand{\stepslide}[4]{%
+  \begin{frame}{#1}
+    \centering
+    \includegraphics[width=\textwidth,height=0.64\textheight,keepaspectratio]{#2}\par
+    \vfill
+    \raggedright\scoreboard{#3}\par\vspace{0.1cm}
+    \small #4\par
     \vspace{0.15cm}
   \end{frame}
 }
@@ -60,19 +86,14 @@
 \end{frame}
 
 % -----------------------------------------------------------------------------
-\begin{frame}{Outline}
-  \begin{enumerate}\setlength{\itemsep}{6pt}
-    \item Specifications and prior art
-    \item Pass-stage cancellation: $g_m$, $g_{ds}$, and $\Cgd$ paths
-    \item Extending the neutralization bandwidth at fixed $I_Q$
-    \item Loop compensation, transistor-level bias, and start-up
-    \item Results, limitations, and deliverables
-  \end{enumerate}
-\end{frame}
-
+% Part 1: why this is hard
 % -----------------------------------------------------------------------------
-\begin{frame}{Specifications}
-  \centering
+\figslide{Supply ripple in the 1--500\,MHz band becomes VCO jitter}
+  {02_system_blindspot.png}
+  {A VCO converts supply ripple into frequency modulation, $\Delta f = K_{\mathrm{VDD}}\,\Delta V_{\mathrm{DD}}$. A conventional LDO rejects almost nothing near its loop crossover, exactly where the PLL is most sensitive.}
+
+\begin{frame}{Specifications: three constraints pull against each other}
+  \centering\small
   \begin{tabular}{@{}ll@{}}
     \toprule
     Parameter & Target \\
@@ -81,26 +102,59 @@
     Output voltage $\Vout$ & \SI{1.4}{V} $\pm 1\%$ \\
     Load current & \SIrange{8}{10}{mA}, stable \SIrange{0}{10}{mA} \\
     Headroom at $\Vin = \SI{1.71}{V}$ & \SI{310}{mV} \\
-    PSRR, \SI{10}{Hz}--\SI{10}{GHz} & $\le \SI{-40}{dB}$ \\
-    Quiescent current $I_Q$ & $\le \SI{300}{\micro A}$ \\
-    Total capacitance (on chip) & $\le \SI{1}{nF}$ \\
+    \textcolor{accent}{\textbf{PSRR, \SI{10}{Hz}--\SI{10}{GHz}}} & \textcolor{accent}{$\boldsymbol{\le \SI{-40}{dB}}$} \\
+    \textcolor{accent}{\textbf{Quiescent current $I_Q$}} & \textcolor{accent}{$\boldsymbol{\le \SI{300}{\micro A}}$} \\
+    \textcolor{accent}{\textbf{Total capacitance (on chip)}} & \textcolor{accent}{$\boldsymbol{\le \SI{1}{nF}}$} \\
     Load step $8\leftrightarrow\SI{10}{mA}$, \SI{10}{ns} & $\pm\SI{20}{mV}$ \\
     Output noise at \SI{1}{MHz} & $\le 20\ \mathrm{nV}/\sqrt{\mathrm{Hz}}$ \\
     Phase margin, \SIrange{0}{10}{mA} & $\ge 45^\circ$ \\
     \bottomrule
-  \end{tabular}
+  \end{tabular}\par
+  \vspace{0.2cm}
+  \raggedright\small
+  Broadband PSRR normally costs either loop bandwidth (current) or a large output capacitor. Here both are capped, and the \SI{310}{mV} headroom rules out a series isolation device.
 \end{frame}
 
-\figslide{Motivation: supply ripple in the VCO band}
-  {02_system_blindspot.png}
-  {A VCO converts supply ripple into frequency modulation, $\Delta f = K_{\mathrm{VDD}}\,\Delta V_{\mathrm{DD}}$. The \SI{310}{mV} headroom rules out a series isolation device, and $C_{\mathrm{tot}} \le \SI{1}{nF}$ rules out passive filtering.}
-
-\figslide{Transient comparison with 140\,mV$_{\mathrm{pp}}$ supply ripple}
+\figslide{Where we end up: about $100\times$ less ripple at the VCO supply}
   {03_transient_proof.png}
-  {Ripple of \SI{3.5}{MHz} $+$ \SI{50}{MHz} on $\Vin$: 54.6\,mV$_{\mathrm{pp}}$ at the output of a conventional 5T-OTA LDO versus 0.53\,mV$_{\mathrm{pp}}$ for the proposed LDO.}
+  {\SI{140}{mV_{pp}} of ripple (\SI{3.5}{MHz} $+$ \SI{50}{MHz}) on $\Vin$: \SI{54.6}{mV_{pp}} at the output of a conventional 5T-OTA LDO versus \SI{0.53}{mV_{pp}} for the proposed LDO, at the same \SI{1}{nF}. The rest of the talk explains how.}
 
 % -----------------------------------------------------------------------------
-\begin{frame}{Prior art comparison}
+\begin{frame}{Roadmap: remove the three leak paths one at a time}
+  Supply ripple reaches the output through three paths inside the PMOS pass device:
+  \[
+    i_{\mathrm{leak}} = \underbrace{g_m(v_{in}-v_g)}_{\text{gate--source}}
+    + \underbrace{g_{ds}(v_{in}-v_{out})}_{\text{channel}}
+    + \underbrace{s\Cgd(v_g-v_{out})}_{\text{gate--drain}}
+  \]
+  \centering\small
+  \begin{tabular}{@{}llll@{}}
+    \toprule
+    Stage & Change & Path removed & Worst PSRR \\
+    \midrule
+    0 & Conventional 5T-OTA LDO & -- & \SI{0}{dB} \\
+    1 & Pass device as a $95\times$ current mirror & $g_m$ & \SI{-24.4}{dB} \\
+    2 & Tracking loop holds $v_r = v_{out}$ & $g_{ds}$ & \SI{-23.0}{dB} \\
+    3 & Neutralizing capacitor $C_N$ at node $r$ & $\Cgd$ & \SI{-31.4}{dB} \\
+    4 & Three changes at zero extra current & bandwidth & \textcolor{accent}{\textbf{\SI{-40.01}{dB}}} \\
+    \bottomrule
+  \end{tabular}\par
+  \vspace{0.2cm}
+  \raggedright\footnotesize Then: stability, transistor-level bias, start-up, results, and limitations.
+\end{frame}
+
+% -----------------------------------------------------------------------------
+% Part 2: the conventional LDO and prior art
+% -----------------------------------------------------------------------------
+\figslide{Supply ripple leaks through three paths in the pass device}
+  {04_stage0_schem.png}
+  {$i_{\mathrm{leak}} = g_m(v_{in}-v_g) + g_{ds}(v_{in}-v_{out}) + s\Cgd(v_g-v_{out})$. Above the loop crossover $f_u$, the output sees $i_{\mathrm{leak}}/(s\Cout)$.}
+
+\stepslide{A conventional LDO passes all of the ripple at loop crossover}
+  {05_stage0_plots.png}{0}
+  {At $f_u = \SI{2.8}{MHz}$ the gate error $|(v_{in}-v_g)/v_{in}| \approx \SI{-18}{dB}$ and $g_m(r_o\parallel R_L) \approx \SI{+18}{dB}$, giving PSRR $\approx \SI{0}{dB}$.}
+
+\begin{frame}{Prior art: no design holds $-40$\,dB across the full band}
   \centering
   \resizebox{\textwidth}{!}{%
     \footnotesize\setlength{\tabcolsep}{4pt}
@@ -118,119 +172,141 @@
       \bottomrule
     \end{tabular}%
   }
-  \vspace{0.45cm}
+  \vspace{0.25cm}
   \raggedright\footnotesize
-  \begin{itemize}\setlength{\itemsep}{4pt}
-    \item NMOS pass device needs $V_G \approx \SI{2.1}{V} > \SI{1.71}{V}$ (charge pump); \SI{310}{mV} headroom precludes a series isolator.
-    \item Starts from [3] and replaces active $C_{gd}$ amplifiers [2] with passive $C_N$ neutralization at node $r$.
+  \begin{itemize}\setlength{\itemsep}{2pt}
+    \item An NMOS pass device needs $V_G \approx \SI{2.1}{V} > \SI{1.71}{V}$ (charge pump); \SI{310}{mV} headroom precludes a series isolator.
+    \item This work starts from the $V_{DS}$-matched mirror [3] and replaces active $C_{gd}$ amplifiers [2] with a passive $C_N$ at node $r$.
     \item Prior works [1], [2], [4], [5] are measured silicon; [3] and this work are simulation results.
   \end{itemize}
 \end{frame}
 
 % -----------------------------------------------------------------------------
-\figslide{Ripple paths through the pass device}
-  {04_stage0_schem.png}
-  {$i_{\mathrm{leak}} = g_m(v_{in}-v_g) + g_{ds}(v_{in}-v_{out}) + s\Cgd(v_g-v_{out})$. Above the loop crossover $f_u$, the output sees $i_{\mathrm{leak}}/(s\Cout)$.}
+% Part 3: the build-up
+% -----------------------------------------------------------------------------
+\stepslide{Step 1: make the pass device a $95\times$ current mirror}
+  {06_stage1_schem.png}{1}
+  {$M_{\mathrm{REF}}$ is biased by a high-impedance sink, so its $V_{SG}$ is fixed and $v_g$ follows $v_{in}$. This removes the $g_m$ term.}
 
-\figslide{Conventional LDO: PSRR peaks near crossover}
-  {05_stage0_plots.png}
-  {At $f_u = \SI{2.8}{MHz}$ the gate error $|(v_{in}-v_g)/v_{in}| \approx \SI{-18}{dB}$ and $g_m(r_o\parallel R_L) \approx \SI{+18}{dB}$, giving PSRR $\approx \SI{0}{dB}$.}
+\stepslide{Mirroring removes the gate--source path: \SI{0}{dB} $\rightarrow$ \SI{-24.4}{dB}}
+  {07_stage1_plots.png}{1}
+  {Unequal $V_{SD}$ on $M_{\mathrm{REF}}$ and $M_{\mathrm{PASS}}$ limits low-frequency PSRR to \SI{-55}{dB}, and the $N s\Cgd$ term now peaks at \SI{36}{MHz}.}
 
-\figslide{Step 1: current-mirror pass stage ($N = 95$)}
-  {06_stage1_schem.png}
-  {$M_{\mathrm{REF}}$ is biased by a high-impedance sink, so $V_{SG}$ is fixed and $v_g$ follows $v_{in}$. This removes the $g_m$ term.}
-
-\figslide{Step 1 result}
-  {07_stage1_plots.png}
-  {The peak falls from \SI{0}{dB} to \SI{-24.4}{dB}. Unequal $V_{SD}$ limits the low-frequency PSRR to \SI{-55}{dB}, and the $N s\Cgd$ term peaks at \SI{36}{MHz}.}
-
-\figslide{Step 2: $V_{DS}$ tracking with a regulated cascode}
-  {08_stage2_schem.png}
+\stepslide{Step 2: hold the reference drain at $\Vout$ with a regulated cascode}
+  {08_stage2_schem.png}{2}
   {A tracking amplifier drives cascode $M_C$ so that $v_r = v_{out}$. Both devices then see equal $V_{SD}$, which removes the $g_{ds}$ term.}
 
-\figslide{Step 2 result}
-  {09_stage2_plots.png}
-  {Low-frequency PSRR improves to \SI{-80}{dB}. The remaining peak (\SI{-23}{dB} at \SI{40}{MHz}) is $\Delta i_{\mathrm{PASS}} = N s\Cgd v_{in}$.}
+\stepslide{Matching $V_{DS}$ fixes low frequencies and leaves only the $\Cgd$ peak}
+  {09_stage2_plots.png}{2}
+  {Low-frequency PSRR improves from \SI{-55}{dB} to \SI{-80}{dB}. The worst case does not improve (\SI{-23}{dB} at \SI{40}{MHz}): it is now entirely $\Delta i_{\mathrm{PASS}} = N s\Cgd v_{in}$, the one path left.}
 
-\figslide{Step 3: $\Cgd$ neutralization at node $r$}
-  {10_stage3a_schem.png}
+\stepslide{Step 3: cancel $N\cdot\Cgd$ with one capacitor at node $r$}
+  {10_stage3a_schem.png}{3}
   {$C_N$ from $\Vin$ to $r$ supplies $sC_N v_{in}$ to node $g$ through common-gate $M_C$. With $C_N \approx \Cgd$ the $N s\Cgd$ term cancels up to $f_{\mathrm{ceil}} \approx g_{m,C}/(2\pi C_N)$.}
 
-\figslide{Step 3 result: \SI{-31.4}{dB} limit}
-  {11_stage3a_plots.png}
-  {Above \SI{30}{MHz} the tracking loop loses gain and $v_r$ departs from $v_{out}$. Reaching \SI{-40}{dB} by raising $g_{m,C}$ would need about \SI{770}{\micro A}.}
+\stepslide{Neutralization stalls at \SI{-31.4}{dB}: tracking bandwidth runs out}
+  {11_stage3a_plots.png}{3}
+  {Above \SI{30}{MHz} the tracking loop loses gain and $v_r$ departs from $v_{out}$. Reaching \SI{-40}{dB} by simply raising $g_{m,C}$ would need about \SI{770}{\micro A}, over two and a half times the budget.}
 
 % -----------------------------------------------------------------------------
-\begin{frame}{Extending the neutralization bandwidth at fixed $I_Q$}
-  The neutralization ceiling is $f_{\mathrm{ceil}} \approx g_{m,C}/(2\pi C_N)$. Rather than scaling $I_Q$ to \SI{770}{\micro A} to raise $g_{m,C}$, three changes shrink $C_N$ and extend the tracking-loop bandwidth within \SI{300}{\micro A}:
-  \vspace{0.35cm}
-  \centering\small
-  \resizebox{\textwidth}{!}{%
-    \begin{tabular}{@{}llll@{}}
-      \toprule
-      Modification & Stage 3a & Final & Effect / trade-off \\
-      \midrule
-      $M_{\mathrm{PASS}}$ $g_m/I_D$ & \SI{10}{V^{-1}} ($W = \SI{1223}{\micro m}$) & \SI{6.3}{V^{-1}} ($W = \SI{599}{\micro m}$) & Halves $\Cgd$ ($C_N: 1.00 \to \SI{0.62}{pF}$); dropout $25 \to \SI{51}{mV}$ \\
-      Follower AC bypass & $2 \times \SI{20}{\micro A}$, no bypass & $2 \times \SI{4.7}{\micro A}$, $C_{\mathrm{SH}} = \SI{1.0}{pF}$ & Bypasses follower pole above \SI{10}{MHz}; frees \SI{30}{\micro A} for $I_{\mathrm{TA}}$ \\
-      Tracking amp \& $g_c$ & $R_{\mathrm{deg}} = \SI{13}{k\ohm}$, $I_{\mathrm{TA}} = \SI{60}{\micro A}$ & No $R_{\mathrm{deg}}$, $I_{\mathrm{TA}} = \SI{100}{\micro A}$, $R_D C_D$ & Restores mid-band gain; $R_D/C_D$ (\SI{1.4}{k\ohm}/\SI{2.6}{pF}) damps \SI{350}{MHz} peak \\
-      \bottomrule
-    \end{tabular}%
-  }
-  \vspace{0.4cm}
-  \raggedright\small
-  Combined result: worst 12-corner PSRR improves from \SI{-31.4}{dB} to \SI{-40.01}{dB} at $I_Q = \SI{297.1}{\micro A}$ and $C_{\mathrm{tot}} = \SI{1.000}{nF}$.
+\begin{frame}{The last 9\,dB: three changes at zero extra current}
+  \small Instead of raising $g_{m,C}$ with current, shrink $C_N$ and reclaim tracking bandwidth already paid for ($f_{\mathrm{ceil}} \approx g_{m,C}/(2\pi C_N)$):\par
+  \vspace{0.1cm}
+  \centering
+  \includegraphics[width=\textwidth,height=0.50\textheight,keepaspectratio]{12b_lever_waterfall.png}\par
+  \vfill
+  \raggedright\scoreboard{4}\par\vspace{0.1cm}
+  \small Worst of 12 conditions. The changes are applied one at a time to the Stage-3 circuit; the last bar is the remaining final sizing and real-transistor bias. Details in backup.\par
+  \vspace{0.15cm}
 \end{frame}
 
-\figslide{PSRR over 12 line and load conditions}
-  {13_stage3b_plots.png}
-  {$\Vin \in \{1.71, 1.80, 1.89\}$\,V, $I_L \in \{8, 10\}$\,mA, current-source and resistive loads: worst case \SI{-40.01}{dB} from \SI{10}{Hz} to \SI{10}{GHz}.}
+\stepslide{\SI{-40.01}{dB} worst case across all 12 conditions, \SI{10}{Hz}--\SI{10}{GHz}}
+  {13_stage3b_plots.png}{4}
+  {$\Vin \in \{1.71, 1.80, 1.89\}$\,V, $I_L \in \{8, 10\}$\,mA, current-source and resistive loads.}
 
 % -----------------------------------------------------------------------------
-\figslide{Loop compensation and light-load stability}
+% Part 4: making it a real circuit
+% -----------------------------------------------------------------------------
+\begin{frame}[plain]
+  \vfill
+  \centering
+  {\Large\bfseries Making it a real circuit}\par
+  \vspace{0.4cm}
+  {\normalsize\color{black!60} Stability from 0 to \SI{10}{mA} \quad$\cdot$\quad transistor-level bias \quad$\cdot$\quad start-up from \SI{0}{V}}\par
+  \vfill
+\end{frame}
+
+\figslide{$C_{FF}$ and $R_G$ keep the loop stable from 0 to \SI{10}{mA}}
   {14_cff_rg.png}
-  {$C_{FF} = \SI{8}{pF}$ sets $\beta \to 1$ above \SI{110}{kHz}: load step $\pm\SI{16.8}{mV}$, noise $18.5\ \mathrm{nV}/\sqrt{\mathrm{Hz}}$. $R_G = \SI{36}{k\ohm}$ keeps the gate pole above $f_u$ at light load: PM $\ge 49^\circ$.}
+  {$C_{FF} = \SI{8}{pF}$ sets $\beta \to 1$ above \SI{110}{kHz}: load step $\pm\SI{16.8}{mV}$, noise $18.5\ \mathrm{nV}/\sqrt{\mathrm{Hz}}$. $R_G = \SI{36}{k\ohm}$ keeps the gate pole above $f_u$ at light load: PM $\ge 48.9^\circ$.}
 
-\figslide{Transistor-level bias: removing a positive feedback loop}
+\figslide{A hidden positive-feedback loop in the bias, found and removed}
   {backup2_bias_trap.png}
-  {With $v_{out}/v_{od} \approx \SI{450}{V/V}$, a $\Vout$-derived bias formed a loop with $T_{\mathrm{pos}} \approx 71$. A long-channel ($L = \SI{1.08}{\micro m}$) cascode gate referenced to $\Vout$ restores $T_0 = \SI{83}{dB}$ at $0^\circ$ across all corners.}
+  {Symptom: the first transistor-level bias collapsed DC loop gain to \SI{43.7}{dB} at $-180^\circ$. Cause: with $v_{out}/v_{od} \approx \SI{450}{V/V}$, the $\Vout$-derived bias closed a loop with $T_{\mathrm{pos}} \approx 71$. Fix: a long-channel ($L = \SI{1.08}{\micro m}$) cascode referenced to $\Vout$ restores \SIrange{73.6}{93.4}{dB} at $0^\circ$ across all conditions.}
 
-\figslide{Start-up from \SI{0}{V}}
+\figslide{Start-up from \SI{0}{V} in all 18 cases}
   {16_startup_real.png}
-  {A $\Vin$-powered detector charges $v_{od}$ and $v_{cn}$ while $\Vout$ is low. All 18 ramp, line, and load cases settle within \SI{6.3}{\micro s}; the circuit draws $<\SI{2}{pA}$ afterwards.}
+  {A $\Vin$-powered detector charges $v_{od}$ and $v_{cn}$ while $\Vout$ is low. All 18 ramp, line, and load cases settle within \SI{6.3}{\micro s}; the kick devices draw $<\SI{2}{pA}$ afterwards.}
 
 % -----------------------------------------------------------------------------
-\begin{frame}{Simulated performance}
+% Part 5: results and close
+% -----------------------------------------------------------------------------
+\begin{frame}{Simulated performance: every specification met}
   \centering\footnotesize
   \renewcommand{\arraystretch}{1.04}
-  \begin{tabular}{@{}lll@{}}
+  \begin{tabular}{@{}llll@{}}
     \toprule
-    Parameter & Target & Simulated \\
+    Parameter & Target & Simulated & Margin \\
     \midrule
-    $\Vout$, \SIrange{0}{10}{mA}, all $\Vin$ & \SI{1.4}{V} $\pm1\%$ & \SIrange{1.3999}{1.4077}{V} \\
-    Worst PSRR, \SI{10}{Hz}--\SI{10}{GHz} & $\le\SI{-40}{dB}$ & \SI{-40.01}{dB} \\
-    Quiescent current & $\le\SI{300}{\micro A}$ & \SI{297.1}{\micro A} \\
-    Total capacitance & $\le\SI{1}{nF}$ & \SI{1.000}{nF} \\
-    Dropout at \SI{10}{mA} & $\le\SI{300}{mV}$ & \SI{51.1}{mV} \\
-    DC loop gain, \SIrange{0}{10}{mA} & -- & \SIrange{73.6}{93.4}{dB} \\
-    Phase margin, \SIrange{0}{10}{mA} & $\ge45^\circ$ & $48.9^\circ$ min \\
-    Noise at \SI{1}{MHz} & $\le 20\ \mathrm{nV}/\sqrt{\mathrm{Hz}}$ & $18.5\ \mathrm{nV}/\sqrt{\mathrm{Hz}}$ \\
-    Load step $8\leftrightarrow\SI{10}{mA}$ & $\pm\SI{20}{mV}$ & $-16.8/+\SI{16.6}{mV}$ \\
-    Line step $1.71\leftrightarrow\SI{1.89}{V}$ & -- & $-0.36/+\SI{0.51}{mV}$ \\
-    Start-up from \SI{0}{V} & starts & 18/18 cases \\
+    $\Vout$, \SIrange{0}{10}{mA}, all $\Vin$ & \SI{1.4}{V} $\pm1\%$ & \SIrange{1.3999}{1.4077}{V} & \SI{6.3}{mV} \\
+    Worst PSRR, \SI{10}{Hz}--\SI{10}{GHz} & $\le\SI{-40}{dB}$ & \SI{-40.01}{dB} & \textcolor{accent}{\SI{0.01}{dB}} \\
+    Quiescent current & $\le\SI{300}{\micro A}$ & \SI{297.1}{\micro A} & \textcolor{accent}{\SI{2.9}{\micro A} (1\%)} \\
+    Total capacitance & $\le\SI{1}{nF}$ & \SI{1.000}{nF} & \textcolor{accent}{0 (by design)} \\
+    Dropout at \SI{10}{mA} & $\le\SI{300}{mV}$ & \SI{51.1}{mV} & \SI{249}{mV} \\
+    DC loop gain, \SIrange{0}{10}{mA} & -- & \SIrange{73.6}{93.4}{dB} & -- \\
+    Phase margin, \SIrange{0}{10}{mA} & $\ge45^\circ$ & $48.9^\circ$ min & $3.9^\circ$ \\
+    Noise at \SI{1}{MHz} & $\le 20\ \mathrm{nV}/\sqrt{\mathrm{Hz}}$ & $18.5\ \mathrm{nV}/\sqrt{\mathrm{Hz}}$ & 8\% \\
+    Load step $8\leftrightarrow\SI{10}{mA}$ & $\pm\SI{20}{mV}$ & $-16.8/+\SI{16.6}{mV}$ & \SI{3.2}{mV} \\
+    Line step $1.71\leftrightarrow\SI{1.89}{V}$ & -- & $-0.35/+\SI{0.51}{mV}$ & -- \\
+    Start-up from \SI{0}{V} & starts & 18/18 cases & -- \\
     \bottomrule
   \end{tabular}\par
   \vspace{0.25cm}
-  \raggedright\footnotesize LTspice, 180-nm BSIM3 typical models, \SI{27}{\celsius}. All bias generated by transistors; 29/29 active devices saturated at \SI{1.71}{V}, \SI{10}{mA}.
+  \raggedright\footnotesize LTspice, 180-nm BSIM3 typical models, \SI{27}{\celsius}. All bias generated by transistors; 29/29 active devices saturated at \SI{1.71}{V}, \SI{10}{mA}. PSRR, $I_Q$ and capacitance were tuned to the limit at this single condition.
 \end{frame}
 
 % -----------------------------------------------------------------------------
-\begin{frame}{Limitations}
-  \begin{itemize}\setlength{\itemsep}{8pt}
+\begin{frame}{Limitations and scope}
+  \small
+  \begin{itemize}\setlength{\itemsep}{3pt}
     \item \textbf{Dropout traded for $\Cgd$.} Dropout rose from 25 to \SI{51}{mV} (limit \SI{300}{mV}) to halve $\Cgd$.
     \item \textbf{$C_N$ matching.} $\pm10\%$ error in $C_N$ degrades the worst PSRR to \SI{-36}{dB}; a trim bank would be needed.
     \item \textbf{Light load at high line.} Below \SI{1}{mA} at \SI{1.89}{V}, $M_C$ loses headroom and PSRR falls to about \SI{-20}{dB}. The loop remains stable.
+    \item \textbf{Scope (course project).} Typical models at \SI{27}{\celsius} only.
+      \begin{itemize}\footnotesize
+        \item Bias currents are set by $V_{\mathrm{REF}} = \SI{0.5}{V}$ on NMOS gates, so $I_Q$ follows $V_{TH}$ ($\pm\SI{25}{mV}$ gives \SIrange{228}{403}{\micro A}); silicon would use a reference current.
+        \item Drain/source junction capacitances are not modelled (about \SI{1}{dB} of PSRR).
+        \item $V_{\mathrm{REF}}$ is ideal and noiseless, so reference noise is excluded.
+      \end{itemize}
     \item \textbf{Not yet verified.} Process and temperature corners, Monte Carlo mismatch, an on-chip reference, and layout parasitics.
   \end{itemize}
+\end{frame}
+
+% -----------------------------------------------------------------------------
+\begin{frame}{Summary}
+  \begin{columns}[c]
+    \begin{column}{0.50\textwidth}
+      \begin{enumerate}\setlength{\itemsep}{10pt}
+        \item \textbf{Idea.} Cancel each of the three leak paths in the pass device: a current mirror for $g_m$, $V_{DS}$ tracking for $g_{ds}$, and one passive capacitor for $N\cdot\Cgd$.
+        \item \textbf{Result.} \SI{-40.01}{dB} worst-case PSRR from \SI{10}{Hz} to \SI{10}{GHz}, within \SI{297.1}{\micro A} and \SI{1.000}{nF} (TT, \SI{27}{\celsius}).
+        \item \textbf{Design insight.} The last \SI{9}{dB} came from resizing and re-allocating existing current, not from adding current (\SI{770}{\micro A} would have been needed).
+      \end{enumerate}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \centering
+      \includegraphics[width=\linewidth,height=0.72\textheight,keepaspectratio]{01_cover_hero.png}
+    \end{column}
+  \end{columns}
 \end{frame}
 
 % -----------------------------------------------------------------------------
@@ -273,6 +349,24 @@
 % Backup
 % -----------------------------------------------------------------------------
 \appendix
+
+\begin{frame}[t]{Backup: the three zero-current changes in detail}
+  \vspace{0.3cm}
+  \centering\small
+  \resizebox{\textwidth}{!}{%
+    \begin{tabular}{@{}llll@{}}
+      \toprule
+      Modification & Stage 3 & Final & Effect / trade-off \\
+      \midrule
+      $M_{\mathrm{PASS}}$ $g_m/I_D$ & \SI{10}{V^{-1}} ($W = \SI{1223}{\micro m}$) & \SI{6.3}{V^{-1}} ($W = \SI{599}{\micro m}$) & Halves $\Cgd$ ($C_N: 1.00 \to \SI{0.62}{pF}$); dropout $25 \to \SI{51}{mV}$ \\
+      Follower AC bypass & $2 \times \SI{20}{\micro A}$, no bypass & $2 \times \SI{4.7}{\micro A}$, $C_{\mathrm{SH}} = \SI{1.0}{pF}$ & Bypasses follower pole above \SI{10}{MHz}; frees \SI{30}{\micro A} for $I_{\mathrm{TA}}$ \\
+      Tracking amp \& $g_c$ & $R_{\mathrm{deg}} = \SI{13}{k\ohm}$, $I_{\mathrm{TA}} = \SI{60}{\micro A}$ & No $R_{\mathrm{deg}}$, $I_{\mathrm{TA}} = \SI{100}{\micro A}$, $R_D C_D$ & Restores mid-band gain; $R_D/C_D$ (\SI{1.4}{k\ohm}/\SI{2.6}{pF}) damps \SI{350}{MHz} peak \\
+      \bottomrule
+    \end{tabular}%
+  }
+  \vspace{0.3cm}
+  \raggedright\small Combined: worst 12-condition PSRR improves from \SI{-31.3}{dB} to \SI{-40.01}{dB} at $I_Q = \SI{297.1}{\micro A}$ and $C_{\mathrm{tot}} = \SI{1.000}{nF}$.
+\end{frame}
 
 \figslide{Backup: sensitivity to $C_N$}
   {backup1_cn_sensitivity.png}

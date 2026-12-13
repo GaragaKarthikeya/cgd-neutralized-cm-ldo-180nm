@@ -7,7 +7,7 @@ A fully integrated, **100% real-transistor-biased** low-dropout regulator in 180
 
 > **Deliverables**  
 > 📄 **IEEE Report:** [`report/report.pdf`](report/report.pdf) ·
-> 🎞️ **24-Slide Beamer Presentation:** [`presentation/slides.pdf`](presentation/slides.pdf) ([`slides.tex`](presentation/slides.tex)) ·
+> 🎞️ **25-Slide Beamer Presentation (+4 backup):** [`presentation/slides.pdf`](presentation/slides.pdf) ([`slides.tex`](presentation/slides.tex)) ·
 > 🔌 **LTspice Schematic:** [`design/NCM_LDO.asc`](design/NCM_LDO.asc) ·
 > 📊 **$g_m/I_D$ Design Sheet:** [`design_sheet/NCM_LDO_Design.xlsx`](design_sheet/NCM_LDO_Design.xlsx) ·
 > ✅ **Verified Metrics:** [`results/specs.json`](results/specs.json)
@@ -56,12 +56,12 @@ $$i_{\text{leak}} = \underbrace{g_m(v_{\text{in}} - v_g)}_{(1)\text{ gate–sour
 
 ## Repository Guide (Where to Start)
 
-New to the repo? Start with [`report/report.pdf`](report/report.pdf) or the 24-slide visual walkthrough in [`presentation/Cgd_Neutralized_Current_Mirror_LDO.pptx`](presentation/Cgd_Neutralized_Current_Mirror_LDO.pptx), then inspect [`sim/design.py`](sim/design.py) (the single source of truth for every device size) or open [`design/NCM_LDO.asc`](design/NCM_LDO.asc) directly in LTspice.
+New to the repo? Start with [`report/report.pdf`](report/report.pdf) or the slide walkthrough in [`presentation/slides.pdf`](presentation/slides.pdf), then inspect [`sim/design.py`](sim/design.py) (the single source of truth for every device size) or open [`design/NCM_LDO.asc`](design/NCM_LDO.asc) directly in LTspice.
 
 ```text
 ├── design/                  # Standalone LTspice schematic (NCM_LDO.asc) — open & run .ac PSRR
 ├── design_sheet/            # Step-by-step gm/Id hand vs. SPICE workbook (NCM_LDO_Design.xlsx)
-├── presentation/            # 24-slide 16:9 LaTeX Beamer deck (slides.tex -> slides.pdf)
+├── presentation/            # 25-slide (+4 backup) 16:9 LaTeX Beamer deck (slides.tex -> slides.pdf)
 ├── report/                  # IEEE conference paper (report.tex, circuitikz schematics, report.pdf)
 ├── ablation/                # Publication-grade forward-ablation figures (journey/ + backup1–3)
 ├── results/                 # Single verified metrics file (specs.json) consumed by tables & slides
@@ -81,11 +81,10 @@ New to the repo? Start with [`report/report.pdf`](report/report.pdf) or the 24-s
     ├── make_figures.py      #   Generates report/figures/*.pdf & *.png
     ├── make_tables.py       #   Generates report/tables/*.tex from specs.json
     ├── ablation.py          #   Stage 0 -> 1 -> 2 -> 3a -> 3b -> 4 circuit builders
-    ├── make_cover_hero.py   #   Generates Slide 1 / README hero PSRR plot
-    ├── make_journey_figs.py #   Generates Slides 3–18 visual journey plots
+    ├── make_cover_hero.py   #   Generates the Summary-slide / README hero PSRR plot
+    ├── make_journey_figs.py #   Generates the journey plots (Slides 2–20, incl. lever waterfall)
     ├── make_backup_figs.py  #   Generates Backup B1–B3 plots (Cn sensitivity, bias trap, Bode)
-    ├── make_deliverables_preview.py # Renders report.pdf, NCM_LDO.asc & Excel previews for Slide 20
-    └── make_slides.py       #   Builds the complete 24-slide PowerPoint presentation
+    └── make_deliverables_preview.py # Renders report.pdf, NCM_LDO.asc & Excel previews (Deliverables slide)
 ```
 
 ---
@@ -97,7 +96,7 @@ New to the repo? Start with [`report/report.pdf`](report/report.pdf) or the 24-s
 ```powershell
 # 1. Create environment & install Python dependencies
 uv venv
-uv pip install numpy matplotlib openpyxl python-pptx pillow
+uv pip install numpy matplotlib openpyxl pillow
 
 # 2. Run full verification & regenerate all engineering deliverables
 cd sim
@@ -108,7 +107,7 @@ cd sim
 ..\.venv\Scripts\python.exe make_figures.py        # -> report/figures/*
 ..\.venv\Scripts\python.exe make_tables.py         # -> report/tables/*
 
-# 3. Regenerate presentation figures & compile 24-slide LaTeX Beamer deck
+# 3. Regenerate presentation figures & compile the LaTeX Beamer deck
 ..\.venv\Scripts\python.exe make_cover_hero.py
 ..\.venv\Scripts\python.exe make_journey_figs.py
 ..\.venv\Scripts\python.exe make_backup_figs.py

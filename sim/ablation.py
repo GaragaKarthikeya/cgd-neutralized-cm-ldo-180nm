@@ -31,6 +31,7 @@ GRID = '#E5E5E5'
 NAVY = '#111111'   # Primary active curve / schematic accent: crisp academic black
 RED = '#A62626'    # Secondary contrast (baseline / leak / failure): classic IEEE crimson
 TINT = '#F3F3F3'   # Subtle neutral gray band shading
+FONT_SCALE = 1.0  # schematic-label scale; make_journey_figs.py raises it for slide-sized text
 
 plt.rcParams.update({
     'font.family': 'serif',
@@ -134,6 +135,45 @@ def stage3a_netlist(vin=1.8, load=10e-3):
         ".nodeset V(out)=1.400 V(g)=1.14 V(r)=1.396 V(gc)=0.84 V(od)=0.64 V(tp)=1.07 V(a2)=0.64 V(d1)=0.74 V(s1)=0.22 V(s2)=0.22 V(dd)=0.25",
         ".options numdgt=12",
     ]
+    return '\n'.join(s) + '\n'
+
+
+def stage3_lever_netlist(vin=1.8, load=10e-3, L1=False, L2=False, L3=False):
+    """Stage 3a with the three zero-current levers applied cumulatively (ideal bias, as in stage3a_netlist).
+
+    L1: pass device at gm/Id = 6.3 (W 1223 -> 599 um) with C_N 1.0 -> 0.62 pF.
+    L2: followers cut 20 -> 4.7 uA and AC-bypassed by C_SH = 1 pF; the freed current goes to the tracking pair.
+    L3: degeneration R_deg/C_deg removed (single tail) and R_D/C_D damper added from gc to Vout.
+    These intermediate circuits are reconstructions for attributing the -31 -> -40 dB gain; the final design also
+    differs in other sizes and uses real-transistor bias.
+    """
+    Wp = 599 if L1 else 1223
+    Cn = '0.62p' if L1 else '1.0p'
+    If, Wf = ('4.7u', '8u') if L2 else ('20u', '4u')
+    It = 45.3e-6 if L2 else 30e-6
+    ld = f"RL out 0 {load[1:]}" if isinstance(load, str) else f"Iload out 0 {load}"
+    s = [f"Vin vin 0 {vin} AC 1",
+         "Rtop out fbd 180k", "Rbot fbd 0 100k", "Cff out fbd 8p", "Vref refd 0 0.5", "Itail out tp 50u",
+         "Mpi1 a2 refd tp tp pmos292p W=20u L=540n", "Mpi2 od fbd tp tp pmos292p W=20u L=540n",
+         "Mnl1 a2 a2 0 0 nmos292p W=3u L=540n", "Mnl2 od a2 0 0 nmos292p W=3u L=540n",
+         "Rz od z 4k", "Cz z 0 100p",
+         "Mdrv dd od 0 0 nmos292p W=24u L=1u", "Mcn g vcn dd 0 nmos292p W=20u L=540n", "Vcn vcn 0 0.9",
+         "Mc g gc r r pmos292p W=40u L=180n",
+         f"Mref r g vin vin pmos292p W={Wp/100:.3f}u L=180n", f"Mpass out g vin vin pmos292p W={Wp}u L=180n",
+         f"Cn vin r {Cn}", "Rg vin g 20k",
+         f"Mfo out out os 0 nmos292p W={Wf} L=180n", f"Ifo os 0 {If}",
+         f"Mfr out r rsh 0 nmos292p W={Wf} L=180n", f"Ifr rsh 0 {If}",
+         "Ml1 d1 d1 out out pmos292p W=6u L=180n", "Ml2 gc d1 out out pmos292p W=6u L=180n",
+         ld, "Co out 0 890.85p", ".options numdgt=12",
+         ".nodeset V(out)=1.400 V(g)=1.10 V(r)=1.396 V(gc)=0.84 V(od)=0.64 V(tp)=1.07 V(a2)=0.64 V(d1)=0.74 V(dd)=0.25"]
+    if L2:
+        s += ["Csho out os 1p", "Cshr r rsh 1p"]
+    if L3:
+        s += ["M1 d1 os st 0 nmos292p W=12u L=180n", "M2 gc rsh st 0 nmos292p W=12u L=180n",
+              f"Itt st 0 {2 * It:.4g}", "Rd gc gcrd 1.4k", "Cd gcrd out 2.6p"]
+    else:
+        s += ["M1 d1 os s1 0 nmos292p W=12u L=180n", "M2 gc rsh s2 0 nmos292p W=12u L=180n",
+              f"It1 s1 0 {It:.4g}", f"It2 s2 0 {It:.4g}", "Rdeg s1 s2 13k", "Cdeg s1 s2 150f"]
     return '\n'.join(s) + '\n'
 
 
@@ -258,9 +298,9 @@ def draw_mos(ax, x, y, kind='pmos', flip=False, color=INK, label='', sub='', lx=
         tx = lx if lx is not None else (x + s * 0.52)
         ty = ly if ly is not None else (y + 0.08)
         ha = 'left' if (lx is None and not flip) else ('right' if (lx is None and flip) else 'center')
-        ax.text(tx, ty, label, color=color, fontsize=8.3, fontweight='bold', ha=ha, va='center')
+        ax.text(tx, ty, label, color=color, fontsize=8.3*FONT_SCALE, fontweight='bold', ha=ha, va='center')
         if sub:
-            ax.text(tx, ty - 0.30, sub, color=SUB if color == INK else color, fontsize=7.2, ha=ha, va='center')
+            ax.text(tx, ty - 0.30, sub, color=SUB if color == INK else color, fontsize=7.2*FONT_SCALE, ha=ha, va='center')
     return {'G': g_pin, 'D': D_pin, 'S': S}
 
 
@@ -272,7 +312,7 @@ def draw_cap(ax, x, y, horiz=False, color=INK, label='', side='right'):
         wire(ax, [(x + 0.08, y - 0.23), (x + 0.08, y + 0.23)], color, lw=1.6)
         if label:
             ax.text(x, y + (0.38 if side == 'top' else -0.40), label, color=color,
-                    fontsize=7.9, fontweight='bold', ha='center', va='center')
+                    fontsize=7.9*FONT_SCALE, fontweight='bold', ha='center', va='center')
         return (x - 0.45, y), (x + 0.45, y)
     else:
         wire(ax, [(x, y + 0.45), (x, y + 0.08)], color, lw=1.2)
@@ -281,7 +321,7 @@ def draw_cap(ax, x, y, horiz=False, color=INK, label='', side='right'):
         wire(ax, [(x - 0.23, y - 0.08), (x + 0.23, y - 0.08)], color, lw=1.6)
         if label:
             dx = 0.33 if side == 'right' else -0.33
-            ax.text(x + dx, y, label, color=color, fontsize=7.9, fontweight='bold',
+            ax.text(x + dx, y, label, color=color, fontsize=7.9*FONT_SCALE, fontweight='bold',
                     ha='left' if side == 'right' else 'right', va='center')
         return (x, y + 0.45), (x, y - 0.45)
 
@@ -295,7 +335,7 @@ def draw_res(ax, x, y, horiz=False, color=INK, label='', side='right'):
         wire(ax, [(x + 0.28, y), (x + 0.45, y)], color, lw=1.2)
         if label:
             ax.text(x, y + (0.28 if side == 'top' else -0.30), label, color=color,
-                    fontsize=7.9, fontweight='bold', ha='center', va='center')
+                    fontsize=7.9*FONT_SCALE, fontweight='bold', ha='center', va='center')
         return (x - 0.45, y), (x + 0.45, y)
     else:
         ys = np.linspace(y - 0.28, y + 0.28, 7)
@@ -305,7 +345,7 @@ def draw_res(ax, x, y, horiz=False, color=INK, label='', side='right'):
         wire(ax, [(x, y - 0.28), (x, y - 0.45)], color, lw=1.2)
         if label:
             dx = 0.22 if side == 'right' else -0.22
-            ax.text(x + dx, y, label, color=color, fontsize=7.9, fontweight='bold',
+            ax.text(x + dx, y, label, color=color, fontsize=7.9*FONT_SCALE, fontweight='bold',
                     ha='left' if side == 'right' else 'right', va='center')
         return (x, y + 0.45), (x, y - 0.45)
 
@@ -318,7 +358,7 @@ def draw_isrc(ax, x, y, color=INK, label='', side='right'):
                 arrowprops=dict(arrowstyle='-|>', color=color, lw=1.1, mutation_scale=8), zorder=4)
     if label:
         dx = 0.35 if side == 'right' else -0.35
-        ax.text(x + dx, y, label, color=color, fontsize=7.8, fontweight='bold',
+        ax.text(x + dx, y, label, color=color, fontsize=7.8*FONT_SCALE, fontweight='bold',
                 ha='left' if side == 'right' else 'right', va='center')
     return (x, y + 0.45), (x, y - 0.45)
 
@@ -326,12 +366,12 @@ def draw_isrc(ax, x, y, color=INK, label='', side='right'):
 def draw_amp(ax, x, y, color=INK, fill='white', label='', sub='', scale=0.65):
     pts = [(x - scale, y + 0.72 * scale), (x - scale, y - 0.72 * scale), (x + scale, y)]
     ax.add_patch(Polygon(pts, closed=True, facecolor=fill, edgecolor=color, lw=1.35, zorder=3))
-    ax.text(x - 0.68 * scale, y + 0.28 * scale, '+', color=color, fontsize=8.0, fontweight='bold', ha='center', va='center', zorder=4)
-    ax.text(x - 0.68 * scale, y - 0.28 * scale, '−', color=color, fontsize=8.5, fontweight='bold', ha='center', va='center', zorder=4)
+    ax.text(x - 0.68 * scale, y + 0.28 * scale, '+', color=color, fontsize=8.0*FONT_SCALE, fontweight='bold', ha='center', va='center', zorder=4)
+    ax.text(x - 0.68 * scale, y - 0.28 * scale, '−', color=color, fontsize=8.5*FONT_SCALE, fontweight='bold', ha='center', va='center', zorder=4)
     if label:
-        ax.text(x - 0.12 * scale, y, label, color=color, fontsize=7.8, fontweight='bold', ha='center', va='center', zorder=4)
+        ax.text(x - 0.12 * scale, y, label, color=color, fontsize=7.8*FONT_SCALE, fontweight='bold', ha='center', va='center', zorder=4)
     if sub:
-        ax.text(x, y - 0.96 * scale, sub, color=SUB if color == INK else color, fontsize=7.2, ha='center', va='top')
+        ax.text(x, y - 0.96 * scale, sub, color=SUB if color == INK else color, fontsize=7.2*FONT_SCALE, ha='center', va='top')
     return {'p': (x - scale, y + 0.28 * scale), 'm': (x - scale, y - 0.28 * scale), 'out': (x + scale, y)}
 
 

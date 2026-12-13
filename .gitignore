@@ -29,7 +29,6 @@ venv/
 
 # Office / LibreOffice temporary lock files
 .~lock.*
-~$*.pptx
 ~$*.xlsx
 
 # Local downloaded reference papers in root (do not push copyrighted PDFs)
