@@ -1,0 +1,6 @@
+# pdfpc presenter layout for this talk (present.bat installs it to ~/.config/pdfpc/pdfpcrc)
+# Current slide: 66% of the screen width, up to 92% of the height
+option current-size 66
+option current-height 92
+# Next-slide preview: smaller, so the notes get the space below it
+option next-height 38
