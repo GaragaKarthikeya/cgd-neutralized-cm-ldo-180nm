@@ -136,7 +136,7 @@ Every device was sized from the 180-nm course techplots ($I_D/W$, $g_mr_o$, $C_{
 
 \textbf{Pass and mirror stage.} Choosing $g_m/I_D = 6.3$ for M$_{\rm PASS}$ at $L=180$~nm and $|V_{DS}| = 0.31$~V gives $I_D/W = 16.7$~A/m, yielding $W_{\rm PASS} = 599~\mu$m, $C_{gg} \approx 1.50$~pF, and $\Cgd \approx 0.60$~pF (simulated $g_m/I_D = 6.8$, $C_N = 0.62$~pF). Mirror ratio $N = 95$ sets $I_{\rm REF} = 106.5~\mu$A ($W_{\rm REF} = 6.31~\mu$m). Cascode M$_{\rm C}$ is biased at $g_m/I_D = 16.9$ ($W_{\rm C} = 50~\mu$m) to maximize $g_{m,\rm C}$ per $\mu$A for neutralization bandwidth.
 
-\textbf{Amplifiers and bias.} The error amplifier uses $g_m/I_D = 13$ at $L=540$~nm ($23.8~\mu$A per side) for high gain and low thermal noise; its cascoded tail M$_{\rm TAIL}$/M$_{\rm TAILC}$, the PMOS bias stack (M$_{\rm BP0,BPC,BP2,BP2C}$), and the NMOS bias cascodes (M$_{\rm BN1C,2C}$) use $L=1.08~\mu$m to boost cascode output impedance by $\sim 4\times$ and keep minor positive feedback $T_{\rm pos} \ll 1$ across all corners. The tracking pair runs in weak inversion ($g_m/I_D = 21.5$, $L=180$~nm, $50~\mu$A per side) for maximum $g_m$ and speed. The remaining NMOS bias sinks use $L=540$~nm to suppress channel-length modulation. Fig.~\ref{fig:techplot} maps every transistor onto the techplots, Table~\ref{tab:sizing} lists the final sizes, and Table~\ref{tab:budget} accounts for all $297.2~\mu$A (matching simulated supply minus load current to $0.0~\mu$A).
+\textbf{Amplifiers and bias.} The error amplifier uses $g_m/I_D = 13$ at $L=540$~nm ($23.8~\mu$A per side) for high gain and low thermal noise; its cascoded tail M$_{\rm TAIL}$/M$_{\rm TAILC}$, the PMOS bias stack (M$_{\rm BP0,BPC,BP2,BP2C}$), and the NMOS bias cascodes (M$_{\rm BN1C,2C}$) use $L=1.08~\mu$m to boost cascode output impedance by $\sim 4\times$ and keep minor positive feedback $T_{\rm pos} \ll 1$ across all corners. The tracking pair runs in weak inversion ($g_m/I_D = 21.5$, $L=180$~nm, $50~\mu$A per side) for maximum $g_m$ and speed. The remaining NMOS bias sinks use $L=540$~nm to suppress channel-length modulation. Fig.~\ref{fig:techplot} maps every transistor onto the techplots, Table~\ref{tab:sizing} lists the final sizes, and Table~\ref{tab:budget} accounts for all $297.1~\mu$A (matching simulated supply minus load current to $0.0~\mu$A).
 
 \begin{figure}[!t]
 \centering
@@ -170,9 +170,38 @@ The non-dominant gate pole $f_g = (g_{m,\rm REF} + 1/R_G)/(2\pi C_g)$ drops into
 \end{figure}
 
 \section{Simulation Results}
-Table~\ref{tab:results} summarizes the verified performance across all targets; every specification is met with margin using 100\% real-transistor biasing.
+Table~\ref{tab:results} summarizes the verified performance across all targets, and Table~\ref{tab:compare} benchmarks the design against prior high-PSR LDOs; every specification is met with margin using 100\% real-transistor biasing.
 
 \input{tables/results.tex}
+
+\begin{table*}[!t]
+\centering
+\caption{Comparison with State-of-the-Art High-PSRR LDO Regulators}
+\label{tab:compare}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Parameter & El-Nozahi '10~\cite{elnozahi} & Park '14~\cite{park} & Iriarte '15~\cite{adi} & Lim '18~\cite{lim} & Choe '20~\cite{choe} & Lee \& Kim '24~\cite{lee2024} & \textbf{This Work} \\
+\midrule
+Verification & Meas. silicon & Meas. silicon & Patent (sim) & Meas. silicon & Meas. silicon & Meas. silicon & \textbf{LTspice (TT, 27$^\circ$C)} \\
+Process & 130 nm & 180 nm & -- & 65 nm & 65 nm & 28 nm & \textbf{180 nm} \\
+Technique & Active FFRC & Replica $C_{gdr}$+amp & $V_{DS}$-mirror & $C_C$ + body ASRC & FFRC + $R_{\rm bank}$ & 4-st.\ DLB+FVF+SRC & \textbf{$V_{DS}$-mirror + $C_N$} \\
+$\Vin$ / $\Vout$ (V) & 1.15--1.8 / 1.0 & 1.8--2.6 / 1.6 & $V_{\rm DO}=0.3$ & 1.2 / 1.0 & 1.2 / 0.98 & 1.1--1.2 / 0.9--1.0 & \textbf{1.71--1.89 / 1.40} \\
+Dropout $V_{\rm DO}$ (mV) & 150 & 200 & 300 (Fig.~7) & 200 & 220 & 200 & \textbf{51.1} (310 avail.) \\
+Max $I_{\rm LOAD}$ (mA) & 25 & 50 & -- & 25 (0.1--25) & 20 & 10 (0.2--10) & \textbf{10} (0--10 stable) \\
+$I_Q$ ($\mu$A) & 50 (incl.\ BGR) & 55--555\textsuperscript{a} & -- & 8--297.5 & 385 & 59--593 & \textbf{297.1} (incl.\ $I_{\rm REF}$) \\
+Output / Total Cap & 4 $\mu$F ext. & 100 pF (+28 int.) & -- & 240 pF (+20 $C_C$) & 4.7 $\mu$F ext. & 50 pF & \textbf{925 pF (1.000 nF tot.)} \\
+PSR @ 1 / 10 MHz (dB) & $-67$ / $-56$ & $-70$ / $-37$ & $-66$ / $-47$ & $-52$ / $-37$ & $-76.8$ / $-58.3$ & $-36$ / $-28$ & \textbf{$-49.0$ / $-46.4$}\textsuperscript{b} \\
+PSR @ 100 MHz / 1 GHz & -- / -- & -- / -- & $-35$ / $-21$ & $-37$ / $-36$ & $-39$ / $-36$ & $-39$ / $-59$ & \textbf{$-41.0$ / $-43.2$}\textsuperscript{b} \\
+Worst Broadband PSR & $-56$ dB ($\le$10 M) & $-37$ dB ($\le$10 M) & $-21$ dB (to 1 G) & $-36$ dB (10k--1G) & $-35$ dB (1M--1G) & $-28$ dB (10--1G) & \textbf{$-40.01$ dB (10--10G)} \\
+Load Step $\Delta\Vout$ & 15 mV (25 mA) & 120 mV (50 mA) & -- & 225 mV (24 mA) & -- & 51 mV (9.8 mA) & \textbf{16.8 mV (2 mA, 10 ns)} \\
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+\parbox{\textwidth}{\scriptsize \textsuperscript{a}Includes 1:100 replica pass current ($\approx I_L/100$, noted in~\cite{lim} Table~I). \textsuperscript{b}Worst-case across all 12 corners (1.71--1.89~V, 8--10~mA, I/R loads).}
+\end{table*}
 
 \textbf{PSRR.} Fig.~\ref{fig:envelope} shows the pointwise worst-case PSRR over all 12 combinations of $\Vin \in \{1.71, 1.80, 1.89\}$~V, $I_L \in \{8, 10\}$~mA, and current-source vs.\ resistive load from 10~Hz to 10~GHz. PSRR is $-73$ to $-86$~dB at DC, $-58$ to $-70$~dB at 100~kHz, $-49$ to $-61$~dB at 1~MHz, and $-46$ to $-58$~dB at 10~MHz, before flattening to a broadband worst-case peak of $-40.01$~dB at 347~MHz (1.89~V, 8~mA) and rolling off to $-65$~dB at 10~GHz. Relative to the conventional 5T-OTA LDO in Fig.~\ref{fig:conv}, the 2.8-MHz VCO-band hump is suppressed by 54~dB.
 
@@ -224,6 +253,8 @@ Table~\ref{tab:results} summarizes the verified performance across all targets; 
 
 \textbf{Light load at high line.} The $-40$-dB PSRR specification targets the active PLL load range (8--10~mA). Below 1~mA at 1.89~V, $V_g = \Vin - V_{SG}$ rises close to $\Vout$, squeezing M$_{\rm C}$'s headroom and degrading PSRR to $-18.5$ to $-20.5$~dB while the loop stays unconditionally stable ($\ge 49^\circ$ PM).
 
+\textbf{Scope of verification.} All results are for typical (TT) models at 27$^\circ$C, as is appropriate for a course design. Three modelling assumptions bound them. (i)~The current sinks are biased by tying their gates directly to $V_{\rm REF} = 0.5$~V, only $\sim$130~mV above $V_{TH}$, so every bias current, and hence $I_Q$, depends strongly on threshold voltage. In an exploratory check, a global $\pm 25$~mV $V_{TH}$ shift moved $I_Q$ to 228--403~$\mu$A. A silicon version would derive all currents from a reference current ($V_{\rm REF}/R$ or constant-$g_m$). (ii)~Drain/source junction capacitances are not modelled (no AD/AS/PD/PS), including M$_{\rm PASS}$'s $\Vin$-to-$\Vout$ drain junction. Adding realistic values costs about 1~dB of PSRR. (iii)~$V_{\rm REF}$ is ideal and noiseless, so the reported output noise excludes reference noise, which the $2.8\times$ feedback divider would amplify. A real bandgap would need RC filtering.
+
 \textbf{Pre-tapeout verification.} Process/temperature corners (FF/SS, $-40$ to $125^\circ$C), Monte Carlo mismatch (especially M$_{\rm PASS}$:M$_{\rm REF}$ and $C_N$:$\Cgd$), an on-chip bandgap reference, and post-layout parasitic extraction remain as next steps prior to silicon fabrication.
 
 \begin{figure}[!t]
@@ -234,7 +265,7 @@ Table~\ref{tab:results} summarizes the verified performance across all targets; 
 \end{figure}
 
 \section{Conclusion}
-A 180-nm $C_{gd}$-neutralized current-mirror LDO has been designed for an on-chip SerDes PLL supply (1.8~V $\pm 5\%$ to 1.4~V $\pm 1\%$, 8--10~mA). Combining a 95$\times$ $\Vout$-clamped current mirror with reference-drain $C_N$ neutralization cancels all three pass-transistor ripple paths locally. Three zero-power refinements---sizing M$_{\rm PASS}$ at $g_m/I_D = 6.3$ to halve $\Cgd$, AC-bypassing the tracking followers with $C_{\rm SH} = 1$~pF, and damping the cascode gate with $R_D/C_D$---pushed broadband PSRR from $-31.4$~dB to $-40.01$~dB (10~Hz--10~GHz across all 12 corners) within 297.2~$\mu$A and 1.000~nF. Eliminating a subtle minor positive-feedback loop via a $\Vout$-referenced long-channel cascoded PMOS bias enabled 100\% real-transistor biasing with $0^\circ$ DC phase across all corners, 73.6--93.4~dB loop gain, $\ge 48.9^\circ$ phase margin across 0--10~mA, and 18/18 all-transistor start-up from 0~V.
+A 180-nm $C_{gd}$-neutralized current-mirror LDO has been designed for an on-chip SerDes PLL supply (1.8~V $\pm 5\%$ to 1.4~V $\pm 1\%$, 8--10~mA). Combining a 95$\times$ $\Vout$-clamped current mirror with reference-drain $C_N$ neutralization cancels all three pass-transistor ripple paths locally. Three zero-power refinements---sizing M$_{\rm PASS}$ at $g_m/I_D = 6.3$ to halve $\Cgd$, AC-bypassing the tracking followers with $C_{\rm SH} = 1$~pF, and damping the cascode gate with $R_D/C_D$---pushed broadband PSRR from $-31.4$~dB to $-40.01$~dB (10~Hz--10~GHz across all 12 corners) within 297.1~$\mu$A and 1.000~nF. Eliminating a subtle minor positive-feedback loop via a $\Vout$-referenced long-channel cascoded PMOS bias enabled 100\% real-transistor biasing with $0^\circ$ DC phase across all corners, 73.6--93.4~dB loop gain, $\ge 48.9^\circ$ phase margin across 0--10~mA, and 18/18 all-transistor start-up from 0~V.
 
 \begin{thebibliography}{9}
 \bibitem{elnozahi} M.~El-Nozahi \emph{et al.}, ``High PSR low drop-out regulator with feed-forward ripple cancellation technique,'' \emph{IEEE J. Solid-State Circuits}, vol.~45, no.~3, pp.~565--577, Mar.~2010.

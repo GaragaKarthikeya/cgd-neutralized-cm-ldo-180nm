@@ -130,8 +130,8 @@ def fig_noise():
 
 
 def fig_tracking():
-    """Why PSRR flattens at ~ -31 dB: above ~30 MHz the gate stops following Vin and r stops following Vout."""
-    r = ncm.run('trk', ncm.netlist(1.89, 10e-3) + ncm.NODESET + '\n.ac dec 50 100k 3G\n')[0]
+    """High-frequency tracking behavior at 1.89 V, 10 mA (uses exact regulated DC seed)."""
+    r = ncm.run('trk', ncm.netlist(1.89, 10e-3) + ncm._seed(1.89, 10e-3) + '\n.ac dec 50 100k 3G\n')[0]
     f = r['frequency'].real
     fig, ax = plt.subplots(figsize=(3.45, 2.05))
     ax.semilogx(f, db(r['v(out)']), label=r'$V_{\rm OUT}/V_{\rm IN}$ (PSRR)', **STYLE[0])

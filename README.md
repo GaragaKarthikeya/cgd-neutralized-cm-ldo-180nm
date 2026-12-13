@@ -3,7 +3,7 @@
 **Analog CMOS VLSI Design · Course Project · IIIT Bangalore**  
 Author: **Garaga Karthikeya (IMT2024073)**
 
-A fully integrated, **100% real-transistor-biased** low-dropout regulator in 180-nm CMOS that regulates a noisy shared `1.8 V ± 5%` rail down to a quiet `1.4 V ± 1%` supply (`8–10 mA`, stable `0–10 mA`) for an on-chip **SerDes TX PLL VCO** — achieving **`≤ −40.0 dB` broadband PSRR (`10 Hz–10 GHz`)** within **`297.2 µA`** quiescent current and **`1.000 nF`** total on-chip capacitance.
+A fully integrated, **100% real-transistor-biased** low-dropout regulator in 180-nm CMOS that regulates a noisy shared `1.8 V ± 5%` rail down to a quiet `1.4 V ± 1%` supply (`8–10 mA`, stable `0–10 mA`) for an on-chip **SerDes TX PLL VCO** — achieving **`≤ −40.0 dB` broadband PSRR (`10 Hz–10 GHz`)** within **`297.1 µA`** quiescent current and **`1.000 nF`** total on-chip capacitance.
 
 > **Deliverables**  
 > 📄 **IEEE Report:** [`report/report.pdf`](report/report.pdf) ·
@@ -23,11 +23,11 @@ A fully integrated, **100% real-transistor-biased** low-dropout regulator in 180
 | Input supply $V_{\text{IN}}$ | `1.8 V ± 5%` | `1.71 – 1.89 V` | 310 mV low-line headroom |
 | Regulated output $V_{\text{OUT}}$ | `1.40 V ± 1%` | `1.3999 – 1.4077 V` | `0–10 mA`, line reg `0.021 mV` |
 | **Worst-case PSRR (`10 Hz – 10 GHz`)** | **`≤ −40 dB`** | **`−40.01 dB`** | All 12 corners (`1.71/1.8/1.89 V × 8/10 mA × I/R`) |
-| Quiescent current $I_Q$ (`1.8 V, 10 mA`) | `≤ 300 µA` | **`297.2 µA`** | Includes all real bias branches (`0 pA` from `Vref`) |
+| Quiescent current $I_Q$ (`1.8 V, 10 mA`) | `≤ 300 µA` | **`297.1 µA`** | Includes all real bias branches (`0 pA` from `Vref`) |
 | Total on-chip capacitance | `≤ 1.000 nF` | **`1.000 nF`** | `924.8 pF` $C_{\text{OUT}}$ + `75.2 pF` internal |
 | Dropout voltage (`10 mA`) | `≤ 300 mV` | **`51.2 mV`** | `6×` below limit |
-| DC loop gain (`0 – 10 mA`) | — | **`74.7 – 120.0 dB`** | Textbook `0°` DC phase (zero minor positive loop) |
-| Phase margin (`0 – 10 mA`) | `≥ 45°` | **`49.0°` min** | `65.5°` at 10 mA, $f_u = 20.9\text{ MHz}$ |
+| DC loop gain (`0 – 10 mA`) | — | **`73.6 – 93.4 dB`** | Textbook `0°` DC phase (zero minor positive loop) |
+| Phase margin (`0 – 10 mA`) | `≥ 45°` | **`48.9°` min** | `65.5°` at 10 mA, $f_u = 20.9\text{ MHz}$ |
 | Spot output noise (`1 MHz`) | `≤ 20 nV/√Hz` | **`18.5 nV/√Hz`** | `105.0 µVrms` (`1 kHz – 100 MHz`) |
 | Load step (`8 ↔ 10 mA`, `10 ns`) | `±20 mV` | **`−16.8 / +16.6 mV`** | Worst case across `1.71 – 1.89 V` |
 | Line step (`1.71 ↔ 1.89 V`, `10 ns`) | — | **`−0.36 / +0.51 mV`** | `4×` quieter than Stage 3a |
@@ -50,7 +50,7 @@ $$i_{\text{leak}} = \underbrace{g_m(v_{\text{in}} - v_g)}_{(1)\text{ gate–sour
    - Lower pass $g_m/I_D$ (`10 → 6.3`): halves $W_{\text{pass}}$ (`1223 → 599 µm`) and $C_{gd}$ (`0.96 → 0.60 pF`), doubling neutralization bandwidth $f_{\text{ceil}} \approx g_{m,C}/(2\pi C_N)$.
    - AC-bypass the level-shifting followers with $C_{\text{SH}} = 1.0\text{ pF}$, freeing `30 µA` for a `100 µA` single-tail tracking pair.
    - Damp cascode gate `GC` with $R_D/C_D = 1.4\text{ k}\Omega / 2.6\text{ pF}$ to flatten the `100–600 MHz` shelf.
-5. **Real-transistor bias & eliminating minor positive feedback:** Naive $V_{\text{OUT}}$-divider biasing of the error-amplifier tail creates an unbroken minor positive-feedback loop ($T_{\text{pos}} \approx 71 > 1$) that collapses broken-loop DC gain to `43.7 dB` at `−180°`. Cascoding the $V_{\text{REF}}$-referenced bias with a **$V_{\text{OUT}}$-referenced PMOS cascode (`vbpc`)** reduces tail coupling $v_{tp}/v_{\text{out}}$ by $50\times$ (`+0.038 → +0.0008`), restoring `74.7–120 dB` gain at `0°` DC phase. A dual-node kick (`Mku` on `OD` + `Mku2` on `Vcn`) guarantees `18/18` start-up from `0 V`.
+5. **Real-transistor bias & eliminating minor positive feedback:** Naive $V_{\text{OUT}}$-divider biasing of the error-amplifier tail creates an unbroken minor positive-feedback loop ($T_{\text{pos}} \approx 71 > 1$) that collapses broken-loop DC gain to `43.7 dB` at `−180°`. Cascoding the $V_{\text{REF}}$-referenced bias with a **$V_{\text{OUT}}$-referenced PMOS cascode (`vbpc`)** reduces tail coupling $v_{tp}/v_{\text{out}}$ by $\approx 95\times$ (`+0.038 → +0.0004`), restoring `73.6–93.4 dB` gain at `0°` DC phase. A dual-node kick (`Mku` on `OD` + `Mku2` on `Vcn`) guarantees `18/18` start-up from `0 V`.
 
 ---
 
@@ -126,7 +126,11 @@ pdflatex report.tex; pdflatex report.tex           # -> report/report.pdf
 ## Honest Limitations & Path to Silicon
 
 - **$C_N$ mismatch sensitivity:** Nominal $C_N = 0.62\text{ pF}$ balances $C_{gd}(V_{SD})$ across `1.71–1.89 V`. Under $\pm 10\%$ mismatch, worst-case PSRR degrades from `−40.0 dB` to `−36.0 dB` (still `> 6 dB` better than `−30 dB`). A compact 3-bit MOM/MIM trim bank (`40 fF` LSB, `< 1%` area) recovers `−40 dB` across process variation.
-- **Light load at high line (`< 1 mA`, `1.89 V`):** Cascode `Mc` headroom shrinks as $V_g$ rises toward $V_{\text{OUT}}$, degrading PSRR to `−18.5` to `−20.5 dB` outside the active `8–10 mA` PLL load band (while the loop remains unconditionally stable with `≥ 49.0°` PM).
+- **Light load at high line (`< 1 mA`, `1.89 V`):** Cascode `Mc` headroom shrinks as $V_g$ rises toward $V_{\text{OUT}}$, degrading PSRR to `−18.5` to `−20.5 dB` outside the active `8–10 mA` PLL load band (while the loop remains unconditionally stable with `≥ 48.9°` PM).
+- **Scope of verification (course project):** All results are TT, `27 °C`. Three modelling assumptions bound them:
+  - **Bias:** The current sinks are biased by tying their gates directly to `Vref = 0.5 V`, only about `130 mV` above $V_{TH}$, so $I_Q$ depends strongly on threshold voltage. An exploratory `±25 mV` $V_{TH}$ shift gives `228–403 µA`. Silicon would use a reference current ($V_{\text{REF}}/R$ or constant-$g_m$).
+  - **Junction caps:** Drain/source junction capacitances are not modelled (no `AD/AS/PD/PS`). Adding them costs about `1 dB` of PSRR.
+  - **Reference:** `Vref` is ideal and noiseless, so the noise figure excludes reference noise, which the feedback divider amplifies `2.8×`.
 - **Pre-tapeout checklist:** Corner/temperature verification (`FF/SS`, `−40..125 °C`), Monte Carlo mismatch (`Mpass:Mref`, `Cn:Cgd`), an integrated bandgap reference, and post-layout parasitic extraction.
 
 ---

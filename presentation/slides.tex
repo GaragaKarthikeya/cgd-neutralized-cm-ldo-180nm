@@ -100,28 +100,30 @@
   {Ripple of \SI{3.5}{MHz} $+$ \SI{50}{MHz} on $\Vin$: 54.6\,mV$_{\mathrm{pp}}$ at the output of a conventional 5T-OTA LDO versus 0.53\,mV$_{\mathrm{pp}}$ for the proposed LDO.}
 
 % -----------------------------------------------------------------------------
-\begin{frame}{Prior art}
+\begin{frame}{Prior art comparison}
   \centering
   \resizebox{\textwidth}{!}{%
-    \footnotesize\setlength{\tabcolsep}{5pt}
-    \begin{tabular}{@{}lllll@{}}
+    \footnotesize\setlength{\tabcolsep}{4pt}
+    \begin{tabular}{@{}llllllll@{}}
       \toprule
-      Work & Technique & Node, $\Cout$ & PSR & Limitation for this spec \\
+      Work & Node & Technique & $C_L$ & $I_Q$ (\si{\micro A}) & PSR 1/10/100\,M & Worst PSR & Limitation \\
       \midrule
-      El-Nozahi, JSSC '10 [1] & Feed-forward cancel & \SI{130}{nm}, \SI{4}{\micro F} ext. & $\le\SI{-56}{dB}$ to \SI{10}{MHz} & External capacitor \\
-      Park, JSSC '14 [2] & Replica, cap-less & \SI{180}{nm} & $\le\SI{-56}{dB}$ to \SI{4}{MHz} & Rolls off above \SI{4}{MHz} \\
-      Lim, JSSC '18 [4] & Adaptive body inj. & \SI{65}{nm}, \SI{240}{pF} & $\le\SI{-36}{dB}$ to \SI{1}{GHz} & Adaptive loop; \SI{-36}{dB} \\
-      Lee, JSSC '24 [5] & Buffered OPD loop & \SI{28}{nm}, \SI{50}{pF} & $\le\SI{-28}{dB}$ to \SI{1}{GHz} & \SI{-28}{dB} \\
-      Iriarte, US '15 [3] & $V_{DS}$-matched mirror & -- & cancels $g_m$, $g_{ds}$ & $N\Cgd$ path remains \\
+      El-Nozahi '10 [1] & \SI{130}{nm} & Active FFRC (FFA+SA) & \SI{4}{\micro F} ext. & 50 & $-67/-56/$-- & \SI{-56}{dB} ($\le\SI{10}{M}$) & Ext.\ cap; rolls off $>\SI{4}{MHz}$ \\
+      Park '14 [2] & \SI{180}{nm} & Replica $C_{gdr}$ + 1:100 amp & \SI{100}{pF} & 55--555 & $-70/-37/$-- & \SI{-37}{dB} ($\le\SI{10}{M}$) & Amp BW $\sim\SI{3}{MHz}$; $>\SI{4}{MHz}$ \\
+      Iriarte '15 [3] & Patent & $V_{DS}$-matched mirror & -- & -- & $-66/-47/-35$ & \SI{-21}{dB} (to \SI{1}{G}) & No $\Cgd$ neut.\ (Fig.\,7, \SI{0.3}{V}) \\
+      Lim '18 [4] & \SI{65}{nm} & $C_C$ + adaptive body inj. & \SI{240}{pF} & 8--298 & $-52/-37/-37$ & \SI{-36}{dB} (10k--\SI{1}{G}) & \SI{-36}{dB}; \SI{225}{mV} load droop \\
+      Lee \& Kim '24 [5] & \SI{28}{nm} & 4-stage DLB + FVF + SRC & \SI{50}{pF} & 59--593 & $-36/-28/-39$ & \SI{-28}{dB} (10--\SI{1}{G}) & \SI{-28}{dB}; \SI{593}{\micro A} at \SI{10}{mA} \\
+      \midrule
+      \textbf{This work (sim)} & \textbf{\SI{180}{nm}} & \textbf{$V_{DS}$-mirror + passive $C_N$} & \textbf{\SI{925}{pF}} & \textbf{297} & \textbf{$-49/-46/-41$} & \textbf{\SI{-40.0}{dB} (10--\SI{10}{G})} & \textbf{TT \SI{27}{\celsius} sim (pre-PVT)} \\
       \bottomrule
     \end{tabular}%
   }
-  \vspace{0.5cm}
-  \raggedright
-  \begin{itemize}\setlength{\itemsep}{3pt}
-    \item NMOS pass device needs $V_G \approx \SI{2.1}{V} > \SI{1.71}{V}$, i.e.\ a charge pump.
-    \item This work starts from [3] and adds neutralization of the $N\Cgd$ path.
-    \item Prior works are measured silicon; this work is simulation (TT, \SI{27}{\celsius}).
+  \vspace{0.45cm}
+  \raggedright\footnotesize
+  \begin{itemize}\setlength{\itemsep}{4pt}
+    \item NMOS pass device needs $V_G \approx \SI{2.1}{V} > \SI{1.71}{V}$ (charge pump); \SI{310}{mV} headroom precludes a series isolator.
+    \item Starts from [3] and replaces active $C_{gd}$ amplifiers [2] with passive $C_N$ neutralization at node $r$.
+    \item Prior works [1], [2], [4], [5] are measured silicon; [3] and this work are simulation results.
   \end{itemize}
 \end{frame}
 
@@ -176,7 +178,7 @@
   }
   \vspace{0.4cm}
   \raggedright\small
-  Combined result: worst 12-corner PSRR improves from \SI{-31.4}{dB} to \SI{-40.01}{dB} at $I_Q = \SI{297.2}{\micro A}$ and $C_{\mathrm{tot}} = \SI{1.000}{nF}$.
+  Combined result: worst 12-corner PSRR improves from \SI{-31.4}{dB} to \SI{-40.01}{dB} at $I_Q = \SI{297.1}{\micro A}$ and $C_{\mathrm{tot}} = \SI{1.000}{nF}$.
 \end{frame}
 
 \figslide{PSRR over 12 line and load conditions}
@@ -312,13 +314,13 @@
           \midrule
           Mirror reference & 106.5 \\
           Tracking pair tail & 99.7 \\
-          Error-amp tail & 47.7 \\
+          Error-amp tail & 47.5 \\
           $R_G$ & 20.7 \\
           Followers & 9.3 \\
-          Bias branches & 8.2 \\
+          Bias branches & 8.3 \\
           Divider & 5.0 \\
           \midrule
-          Total & 297.2 \\
+          Total & 297.1 \\
           \bottomrule
         \end{tabular}%
       }
