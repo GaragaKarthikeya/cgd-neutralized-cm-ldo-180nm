@@ -306,7 +306,7 @@ def fig07_stage1_plots(s0, s1):
     axP.axhline(-40, color=SUB, ls='-.', lw=1.0, label='Target (−40 dB)')
     pk = int(np.argmax(db(h1)))
     axP.scatter([f1[pk]], [db(h1)[pk]], s=24, color=RED, zorder=5)
-    axP.annotate(f'Residual peak: {db(h1)[pk]:.1f} dB @ {f1[pk]/1e6:.0f} MHz\n(gds mismatch + N·Cgd)',
+    axP.annotate(f'Nominal peak: {db(h1)[pk]:.1f} dB @ {f1[pk]/1e6:.0f} MHz\n(gds mismatch + N·Cgd)',
                  xy=(f1[pk], db(h1)[pk]), xytext=(1.5e2, -11),
                  arrowprops=dict(arrowstyle='->', color=RED, lw=1.05, shrinkB=5), fontsize=8.8*FS, color=RED, fontweight='bold')
     style_log(axP, ylim=(-96, 8))
@@ -385,7 +385,7 @@ def fig09_stage2_plots(s0, s1, s2):
     axP.axhline(-40, color=SUB, ls='-.', lw=1.0, label='Target (−40 dB)')
     pk = int(np.argmax(db(h2)))
     axP.scatter([f2[pk]], [db(h2)[pk]], s=24, color=RED, zorder=5)
-    axP.annotate(f'Uncancelled $N\\cdot C_{{gd}}$ peak:\n{db(h2)[pk]:.1f} dB @ {f2[pk]/1e6:.0f} MHz',
+    axP.annotate(f'Nominal $N\\cdot C_{{gd}}$ peak:\n{db(h2)[pk]:.1f} dB @ {f2[pk]/1e6:.0f} MHz',
                  xy=(f2[pk], db(h2)[pk]), xytext=(2.0e2, -10),
                  arrowprops=dict(arrowstyle='->', color=RED, lw=1.05, shrinkB=5), fontsize=8.8*FS, color=RED, fontweight='bold')
     axP.annotate('DC drops to −80 dB\n(gds cancelled)', xy=(3e2, -80), xytext=(2.0e1, -97),
@@ -471,12 +471,12 @@ def fig11_stage3a_plots(s0, s2, s3a):
     axP.axhline(-40, color=SUB, ls='-.', lw=1.0, label='Target (−40 dB)')
     pk = int(np.argmax(db(h3)))
     axP.scatter([f3[pk]], [db(h3)[pk]], s=24, color=RED, zorder=5)
-    axP.annotate(f'Hits flat floor: {db(h3)[pk]:.1f} dB @ {f3[pk]/1e6:.0f} MHz\n(brute-force −40 dB would cost ~770 µA)',
+    axP.annotate(f'Nominal floor: {db(h3)[pk]:.1f} dB @ {f3[pk]/1e6:.0f} MHz\n(brute-force −40 dB would cost ~770 µA)',
                  xy=(f3[pk], db(h3)[pk]), xytext=(2.0e2, -13),
                  arrowprops=dict(arrowstyle='->', color=RED, lw=1.05, shrinkB=5), fontsize=8.6*FS, color=RED, fontweight='bold')
     style_log(axP, ylim=(-102, 8))
     axP.set_xlabel('Frequency (Hz)'); axP.set_ylabel(r'PSRR = $|V_{\mathrm{out}}/V_{\mathrm{in}}|$ (dB)')
-    axP.set_title('(a) 40 MHz Peak Gone — But Stalls at −31.4 dB Floor', loc='left', fontsize=10.6*FS, fontweight='bold', color=INK)
+    axP.set_title('(a) 40 MHz Peak Gone — But Stalls at a ≈ −31 dB Floor', loc='left', fontsize=10.6*FS, fontweight='bold', color=INK)
     axP.legend(loc='lower right', fontsize=7.4*FS_LEG)
 
     axT.semilogx(f3, db(r3), color=SUB, ls='--', lw=1.8, label=r'Tracking node $|v_r / v_{\mathrm{in}}|$')
@@ -550,7 +550,7 @@ def fig12_stage3b_levers():
     # Bottom clean comparison strip
     ax.add_patch(Rectangle((0.15, 0.12), 12.10, 0.58, facecolor='white', edgecolor=NAVY, lw=1.1, zorder=2))
     ax.text(6.20, 0.41,
-            r'Combined impact:   Worst 12-corner PSRR  ${-31.4} \rightarrow {-40.01}\ \mathrm{dB}$   |   $I_q = 297.1\ \mu\mathrm{A}\ (\leq 300\ \mu\mathrm{A})$   |   $C_{\mathrm{tot}} = 1.000\ \mathrm{nF}$',
+            r'Combined impact:   Worst 12-corner PSRR  ${-31.3} \rightarrow {-40.01}\ \mathrm{dB}$   |   $I_q = 297.1\ \mu\mathrm{A}\ (\leq 300\ \mu\mathrm{A})$   |   $C_{\mathrm{tot}} = 1.000\ \mathrm{nF}$',
             color=NAVY, fontsize=9.4, fontweight='bold', ha='center', va='center', zorder=3)
 
     fig.subplots_adjust(left=0.01, right=0.99, top=0.98, bottom=0.02)
@@ -608,7 +608,7 @@ def fig13_stage3b_plots(s3a, s3b):
     f3b, h3b, g3b, r3b, env_min, env_max = s3b
     fig, (axP, axT) = plt.subplots(1, 2, figsize=(12.4, 4.85), facecolor='white', gridspec_kw={'wspace': 0.25})
     axP.fill_between(f3b, env_min, env_max, color=NAVY, alpha=0.14, label='Stage 3b: 12-condition envelope')
-    axP.semilogx(f3a, db(h3a), color=RED, ls='--', lw=1.9, label='Stage 3a: First pass (−31.4 dB floor)')
+    axP.semilogx(f3a, db(h3a), color=RED, ls='--', lw=1.9, label='Stage 3a: First pass (1.8 V, 10 mA)')
     axP.semilogx(f3b, db(h3b), color=NAVY, lw=2.3, label='Stage 3b: Proposed LDO (1.8 V, 10 mA)')
     axP.axhline(-40, color=SUB, ls='-.', lw=1.0, label='Target (−40 dB)')
     pk_b = int(np.argmax(env_max))
@@ -706,7 +706,7 @@ def fig16_startup():
     ax2.plot(t2*1e6, r2['v(out)'].real, color=SUB, ls='--', lw=1.7, label='1.89 V, 100 µs ramp, no load ($V_{\\mathrm{out}}$)')
     ax2.plot(t1*1e6, r1['v(k)'].real, color=RED, ls=':', lw=1.7, label='Kick node $k$ (drops to 0.22 V $\\rightarrow$ $I_{\\mathrm{Mku}} < 1$ pA)')
     ax2.axhspan(1.386, 1.414, color='#F0F0F0', alpha=0.95, zorder=0)
-    ax2.set_xlim(0, 120); ax2.set_ylim(0, 1.60); ax2.grid(True, color=GRID, lw=0.55); style_axes(ax2)
+    ax2.set_xlim(0, 120); ax2.set_ylim(0, 2.0); ax2.set_yticks([0, 0.4, 0.8, 1.2, 1.6, 2.0]); ax2.grid(True, color=GRID, lw=0.55); style_axes(ax2)
     ax2.set_xlabel(r'Time ($\mu$s)'); ax2.set_ylabel('Voltage (V)')
     ax2.set_title('(b) Slow 100-µs Ramp & Kick Shut-Off', loc='left', fontsize=10.2*FS, fontweight='bold', color=INK)
     ax2.legend(loc='upper left', fontsize=8.0*FS_LEG)

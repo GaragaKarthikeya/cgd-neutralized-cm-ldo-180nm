@@ -7,7 +7,7 @@ A fully integrated, **100% real-transistor-biased** low-dropout regulator in 180
 
 > **Deliverables**  
 > 📄 **IEEE Report:** [`report/report.pdf`](report/report.pdf) ·
-> 🎞️ **25-Slide Beamer Presentation (+4 backup):** [`presentation/slides.pdf`](presentation/slides.pdf) ([`slides.tex`](presentation/slides.tex)) ·
+> 🎞️ **29-Slide Beamer Presentation (+4 backup):** [`presentation/slides.pdf`](presentation/slides.pdf) ([`slides.tex`](presentation/slides.tex)) ·
 > 🔌 **LTspice Schematic:** [`design/NCM_LDO.asc`](design/NCM_LDO.asc) ·
 > 📊 **$g_m/I_D$ Design Sheet:** [`design_sheet/NCM_LDO_Design.xlsx`](design_sheet/NCM_LDO_Design.xlsx) ·
 > ✅ **Verified Metrics:** [`results/specs.json`](results/specs.json)
@@ -46,7 +46,7 @@ $$i_{\text{leak}} = \underbrace{g_m(v_{\text{in}} - v_g)}_{(1)\text{ gate–sour
 1. **Why a conventional 5T-OTA LDO fails (`0 dB` hump):** Above loop crossover $f_u$, the pass gate stops tracking $V_{\text{IN}}$ while `1 nF` is too small to shunt ripple across `1–100 MHz` — right in the SerDes VCO jitter band.
 2. **Cancel $g_m$ & $g_{ds}$ via a $V_{\text{OUT}}$-clamped $95\times$ current mirror:** Making `Mpass` a $95\times$ copy of `Mref` driven by a high-impedance cascoded sink forces $v_g \approx v_{\text{in}}$ automatically (cancelling $g_m$). A $V_{\text{OUT}}$-powered tracking loop drives cascode `Mc` to clamp reference drain $r = V_{\text{OUT}}$ (matching $V_{SD}$ and cancelling $g_{ds}$).
 3. **Neutralize $N\cdot C_{gd}$ at zero extra $I_Q$:** Because $v_g$ moves with $v_{\text{in}}$, `Mpass`'s $C_{gd}$ draws $sC_{gd}v_{\text{in}}$ from node $g$, which the mirror would multiply by $95\times$. Injecting $C_N = 0.62\text{ pF}$ from $V_{\text{IN}}$ directly into clamped node $r$ routes the exact cancelling current through common-gate `Mc` straight to node $g$.
-4. **Break the `−31.4 dB` floor to `−40.01 dB` at zero extra current:**
+4. **Break the `−31.3 dB` floor to `−40.01 dB` at zero extra current:**
    - Lower pass $g_m/I_D$ (`10 → 6.3`): halves $W_{\text{pass}}$ (`1223 → 599 µm`) and $C_{gd}$ (`0.96 → 0.60 pF`), doubling neutralization bandwidth $f_{\text{ceil}} \approx g_{m,C}/(2\pi C_N)$.
    - AC-bypass the level-shifting followers with $C_{\text{SH}} = 1.0\text{ pF}$, freeing `30 µA` for a `100 µA` single-tail tracking pair.
    - Damp cascode gate `GC` with $R_D/C_D = 1.4\text{ k}\Omega / 2.6\text{ pF}$ to flatten the `100–600 MHz` shelf.
@@ -62,7 +62,7 @@ New to the repo? Start with [`report/report.pdf`](report/report.pdf) or the slid
 ├── design/                  # Standalone LTspice schematic (NCM_LDO.asc) — open & run .ac PSRR
 ├── design_sheet/            # Step-by-step gm/Id hand vs. SPICE workbook (NCM_LDO_Design.xlsx)
 ├── presentation/            # 25-slide (+4 backup) 16:9 LaTeX Beamer deck (slides.tex -> slides.pdf)
-├── report/                  # IEEE conference paper (report.tex, circuitikz schematics, report.pdf)
+├── report/                  # IEEE conference paper (report.tex, circuitikz schematics, report.pdf; reuses the journey figures)
 ├── ablation/                # Publication-grade forward-ablation figures (journey/ + backup1–3)
 ├── results/                 # Single verified metrics file (specs.json) consumed by tables & slides
 ├── models/ & techplots/     # Course-provided 180-nm BSIM3 models & gm/Id lookup workbooks
@@ -81,9 +81,12 @@ New to the repo? Start with [`report/report.pdf`](report/report.pdf) or the slid
     ├── make_figures.py      #   Generates report/figures/*.pdf & *.png
     ├── make_tables.py       #   Generates report/tables/*.tex from specs.json
     ├── ablation.py          #   Stage 0 -> 1 -> 2 -> 3a -> 3b -> 4 circuit builders
-    ├── make_cover_hero.py   #   Generates the Summary-slide / README hero PSRR plot
-    ├── make_journey_figs.py #   Generates the journey plots (Slides 2–20, incl. lever waterfall)
+    ├── make_cover_hero.py   #   Generates the title-slide / Summary / README hero PSRR plot
+    ├── make_journey_figs.py #   Generates the journey plots (Slides 2–21 and report Figs. 1–11)
     ├── make_backup_figs.py  #   Generates Backup B1–B3 plots (Cn sensitivity, bias trap, Bode)
+    ├── make_octagon.py      #   Generates the analog-design-octagon overview + per-step badges
+    ├── make_jitter_figs.py  #   Supply-induced PLL jitter vs. LDO + prior-art positioning (from data/vco_literature.csv)
+    ├── data/vco_literature.csv # Published VCO pushing / SerDes PLL bandwidth values, with source and location
     └── make_deliverables_preview.py # Renders report.pdf, NCM_LDO.asc & Excel previews (Deliverables slide)
 ```
 
@@ -111,6 +114,8 @@ cd sim
 ..\.venv\Scripts\python.exe make_cover_hero.py
 ..\.venv\Scripts\python.exe make_journey_figs.py
 ..\.venv\Scripts\python.exe make_backup_figs.py
+..\.venv\Scripts\python.exe make_octagon.py
+..\.venv\Scripts\python.exe make_jitter_figs.py
 ..\.venv\Scripts\python.exe make_deliverables_preview.py
 cd ..\presentation
 pdflatex slides.tex; pdflatex slides.tex           # -> presentation/slides.pdf

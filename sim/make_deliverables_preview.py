@@ -27,10 +27,10 @@ def render_report_pages():
     for pg, name in [(1, 'deliv_report_p1.png'), (3, 'deliv_report_p3.png')]:
         stem = OUT / f'_tmp_p{pg}'
         subprocess.run(
-            ['pdftoppm', '-png', '-r', '220', '-f', str(pg), '-l', str(pg), str(pdf), str(stem)],
+            ['pdftoppm', '-png', '-singlefile', '-r', '220', '-f', str(pg), '-l', str(pg), str(pdf), str(stem)],
             check=True,
         )
-        raw = OUT / f'_tmp_p{pg}-{pg}.png'
+        raw = OUT / f'_tmp_p{pg}.png'  # -singlefile: no page-number suffix
         with Image.open(raw) as im:
             im = im.convert('RGB')
             w, h = im.size

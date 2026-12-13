@@ -33,7 +33,7 @@ def results():
          ok if S['startup_all_ok'] else r'\textbf{Not met}'),
     ]
     body = '\n'.join(' & '.join(r) + r' \\' for r in rows)
-    (OUT / 'results.tex').write_text(r"""\begin{table}[!t]
+    (OUT / 'results.tex').write_text(r"""\begin{table}[!htb]
 \centering
 \caption{Simulated performance against the specification}
 \label{tab:results}
@@ -85,7 +85,7 @@ def sizing():
         L = m['L'].replace('n', ' nm').replace('u', ' $\\mu$m')
         Id = f"{m['Id']*1e9:.0f} nA" if m['Id'] > 1e-9 else 'off'
         rows.append(f"{sym} & {r} & {m['W'].replace('u', '')} / {L} & {Id} & -- & -- \\\\")
-    (OUT / 'sizing.tex').write_text(r"""\begin{table}[!t]
+    (OUT / 'sizing.tex').write_text(r"""\begin{table}[!htb]
 \centering
 \caption{Transistor sizes and simulated operating point (1.8 V, 10 mA)}
 \label{tab:sizing}
@@ -112,7 +112,7 @@ def budget():
              ('Tracking pair tail', devs['Mbta']['Id']), ('Feedback divider', 1.4 / (D['Rtop'] + D['Rbot'])),
              ('Start-up detector', devs['Msp']['Id'])]
     rows = '\n'.join(f"{a} & {b*1e6:.1f} \\\\" for a, b in items)
-    (OUT / 'budget.tex').write_text(r"""\begin{table}[!t]
+    (OUT / 'budget.tex').write_text(r"""\begin{table}[!htb]
 \centering
 \caption{Quiescent-current budget (1.8 V, 10 mA)}
 \label{tab:budget}

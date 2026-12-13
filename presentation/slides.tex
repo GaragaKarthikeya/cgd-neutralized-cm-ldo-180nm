@@ -53,11 +53,11 @@
 % PSRR scoreboard: worst-case PSRR after each design stage; #1 = current stage (0-4) is highlighted
 \newcommand{\sbstage}[3]{\ifnum#1=#2{\color{accent}\textbf{#3}}\else{\color{black!45}#3}\fi}
 \newcommand{\scoreboard}[1]{%
-  {\scriptsize\color{black!55}Worst PSRR:\enspace
+  {\scriptsize\color{black!55}Worst of 12:\enspace
    \sbstage{#1}{0}{Conv.\ 0\,dB}\enspace$\rightarrow$\enspace
-   \sbstage{#1}{1}{Mirror $-24.4$}\enspace$\rightarrow$\enspace
-   \sbstage{#1}{2}{$V_{DS}$ $-23.0$}\enspace$\rightarrow$\enspace
-   \sbstage{#1}{3}{$C_N$ $-31.4$}\enspace$\rightarrow$\enspace
+   \sbstage{#1}{1}{Mirror $-23.5$}\enspace$\rightarrow$\enspace
+   \sbstage{#1}{2}{$V_{DS}$ $-22.2$}\enspace$\rightarrow$\enspace
+   \sbstage{#1}{3}{$C_N$ $-31.3$}\enspace$\rightarrow$\enspace
    \sbstage{#1}{4}{Final $-40.01$\,dB}}%
 }
 
@@ -73,6 +73,34 @@
   \end{frame}
 }
 
+% Analog-design-octagon badge (Razavi): small octagon + one line naming the trade
+\newcommand{\badge}[2]{%
+  \begin{minipage}[c]{0.17\textwidth}\centering
+    \includegraphics[width=\linewidth]{#1}\par\vspace{3pt}
+    {\scriptsize\raggedright\color{black!75}#2\par}
+  \end{minipage}}
+\newcommand{\figbadge}[4]{% figure, height (fraction of textheight), badge file, badge text
+  \begin{minipage}[c]{0.80\textwidth}\centering
+    \includegraphics[width=\linewidth,height=#2\textheight,keepaspectratio]{#1}
+  \end{minipage}\hfill\badge{#3}{#4}}
+\newcommand{\stepslideB}[6]{%
+  \begin{frame}{#1}
+    \figbadge{#2}{0.64}{#5}{#6}\par
+    \vfill
+    \raggedright\scoreboard{#3}\par\vspace{0.1cm}
+    \small #4\par
+    \vspace{0.15cm}
+  \end{frame}
+}
+\newcommand{\figslideB}[5]{%
+  \begin{frame}{#1}
+    \figbadge{#2}{0.70}{#4}{#5}\par
+    \vfill
+    \raggedright\small #3\par
+    \vspace{0.15cm}
+  \end{frame}
+}
+
 \title{A $C_{gd}$-Neutralized Current-Mirror LDO\\for a SerDes PLL Supply in 180-nm CMOS}
 \author{Garaga Karthikeya (IMT2024073)}
 \institute{Analog CMOS VLSI Design \\ International Institute of Information Technology Bangalore}
@@ -82,7 +110,25 @@
 
 % -----------------------------------------------------------------------------
 \begin{frame}[plain]
-  \titlepage
+  \begin{columns}[c]
+    \begin{column}{0.44\textwidth}
+      {\Large\bfseries $C_{gd}$-Neutralized\\Current-Mirror LDO\par}
+      \vspace{0.12cm}
+      {\small\color{black!60}SerDes PLL supply $\cdot$ 180-nm CMOS\par}
+      \vspace{0.6cm}
+      {\color{accent}\bfseries $\le\SI{-40}{dB}$ PSRR, \SI{10}{Hz}--\SI{10}{GHz}\par}
+      \vspace{0.08cm}
+      {\small\color{black!70}\SI{1}{nF} on chip $\cdot$ \SI{297}{\micro A}\par}
+      \vspace{0.9cm}
+      {\small Garaga Karthikeya\par}
+      \vspace{0.05cm}
+      {\scriptsize\color{black!55}IIIT Bangalore $\cdot$ \insertdate\par}
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      \centering
+      \includegraphics[width=\linewidth,height=0.82\textheight,keepaspectratio]{01_cover_hero.png}
+    \end{column}
+  \end{columns}
 \end{frame}
 
 % -----------------------------------------------------------------------------
@@ -128,19 +174,46 @@
     + \underbrace{s\Cgd(v_g-v_{out})}_{\text{gate--drain}}
   \]
   \centering\small
-  \begin{tabular}{@{}llll@{}}
+  \begin{tabular}{@{}lllrr@{}}
     \toprule
-    Stage & Change & Path removed & Worst PSRR \\
+    Stage & Change & Path removed & @\,\SI{1}{MHz} & Worst \\
     \midrule
-    0 & Conventional 5T-OTA LDO & -- & \SI{0}{dB} \\
-    1 & Pass device as a $95\times$ current mirror & $g_m$ & \SI{-24.4}{dB} \\
-    2 & Tracking loop holds $v_r = v_{out}$ & $g_{ds}$ & \SI{-23.0}{dB} \\
-    3 & Neutralizing capacitor $C_N$ at node $r$ & $\Cgd$ & \SI{-31.4}{dB} \\
-    4 & Three changes at zero extra current & bandwidth & \textcolor{accent}{\textbf{\SI{-40.01}{dB}}} \\
+    0 & Conventional 5T-OTA LDO & -- & \SI{-14.9}{dB} & \SI{0.0}{dB} \\
+    1 & $95\times$ current-mirror pass device & $g_m$ & \SI{-31.4}{dB} & \SI{-23.5}{dB} \\
+    2 & Tracking loop holds $v_r = v_{out}$ & $g_{ds}$ & \SI{-50.3}{dB} & \SI{-22.2}{dB} \\
+    3 & Neutralizing $C_N$ at node $r$ & $\Cgd$ (to $\sim$\SI{30}{MHz}) & \SI{-55.5}{dB} & \SI{-31.3}{dB} \\
+    4 & Three zero-current changes & $\Cgd$ (to GHz) & \SI{-55.5}{dB} & \textcolor{accent}{\textbf{\SI{-40.01}{dB}}} \\
     \bottomrule
   \end{tabular}\par
+  \vspace{0.05cm}
+  {\scriptsize\color{black!55}@\,\SI{1}{MHz} at \SI{1.8}{V}, \SI{10}{mA}. Worst: \SI{10}{Hz}--\SI{10}{GHz} over all 12 conditions.}\par
   \vspace{0.2cm}
   \raggedright\footnotesize Then: stability, transistor-level bias, start-up, results, and limitations.
+\end{frame}
+
+% -----------------------------------------------------------------------------
+\begin{frame}{Every step is a trade on the analog design octagon [7]}
+  \begin{columns}[c]
+    \begin{column}{0.40\textwidth}
+      \centering
+      \includegraphics[width=\linewidth,height=0.78\textheight,keepaspectratio]{oct_overview.png}
+    \end{column}
+    \begin{column}{0.59\textwidth}
+      \scriptsize
+      \begin{enumerate}\setlength{\itemsep}{1pt}
+        \item \textbf{Mirror pass stage:} power $\leftrightarrow$ speed. A \SI{107}{\micro A} reference branch makes $v_g$ track $v_{in}$ far above $f_u$.
+        \item \textbf{$V_{DS}$-tracking cascode:} swing $\leftrightarrow$ gain. Stacking $M_C$ in \SI{310}{mV} of headroom cancels $g_{ds}$.
+        \item \textbf{$C_N$ ceiling:} speed $\leftrightarrow$ power. Brute-force \SI{-40}{dB} would need about \SI{770}{\micro A}.
+        \item \textbf{Pass $g_m/I_D$ $10\to6.3$:} supply $\leftrightarrow$ speed. Dropout $25\to\SI{51}{mV}$ halves $\Cgd$.
+        \item \textbf{Follower bypass:} power $\leftrightarrow$ speed. Current moved from followers to the tracking pair.
+        \item \textbf{Drop $R_{\mathrm{deg}}$:} linearity $\leftrightarrow$ gain. Tracking-amp linear range traded for mid-band gain.
+        \item \textbf{$R_G$ and $C_{FF}$:} power $\leftrightarrow$ speed ($R_G$, \SI{20.7}{\micro A}); noise ($C_{FF}$, $106\to18.5\ \mathrm{nV}/\sqrt{\mathrm{Hz}}$).
+        \item \textbf{Cascoded bias:} gain $\leftrightarrow$ swing. Long-$L$ cascodes restore \SIrange{73.6}{93.4}{dB} loop gain.
+      \end{enumerate}
+      \vspace{0.05cm}
+      {\color{black!55}Not a primary trade here: input/output impedance (grey).}
+    \end{column}
+  \end{columns}
 \end{frame}
 
 % -----------------------------------------------------------------------------
@@ -184,36 +257,39 @@
 % -----------------------------------------------------------------------------
 % Part 3: the build-up
 % -----------------------------------------------------------------------------
-\stepslide{Step 1: make the pass device a $95\times$ current mirror}
+\stepslideB{Step 1: make the pass device a $95\times$ current mirror}
   {06_stage1_schem.png}{1}
   {$M_{\mathrm{REF}}$ is biased by a high-impedance sink, so its $V_{SG}$ is fixed and $v_g$ follows $v_{in}$. This removes the $g_m$ term.}
+  {oct_power_speed.png}{\textbf{Trade 1:} power for speed. \SI{107}{\micro A} reference branch.}
 
-\stepslide{Mirroring removes the gate--source path: \SI{0}{dB} $\rightarrow$ \SI{-24.4}{dB}}
+\stepslide{Mirroring removes the gate--source path: \SI{0}{dB} $\rightarrow$ \SI{-23.5}{dB}}
   {07_stage1_plots.png}{1}
   {Unequal $V_{SD}$ on $M_{\mathrm{REF}}$ and $M_{\mathrm{PASS}}$ limits low-frequency PSRR to \SI{-55}{dB}, and the $N s\Cgd$ term now peaks at \SI{36}{MHz}.}
 
-\stepslide{Step 2: hold the reference drain at $\Vout$ with a regulated cascode}
+\stepslideB{Step 2: hold the reference drain at $\Vout$ with a regulated cascode}
   {08_stage2_schem.png}{2}
   {A tracking amplifier drives cascode $M_C$ so that $v_r = v_{out}$. Both devices then see equal $V_{SD}$, which removes the $g_{ds}$ term.}
+  {oct_swing_gain.png}{\textbf{Trade 2:} headroom for gain. $M_C$ stacked in \SI{310}{mV}.}
 
 \stepslide{Matching $V_{DS}$ fixes low frequencies and leaves only the $\Cgd$ peak}
   {09_stage2_plots.png}{2}
-  {Low-frequency PSRR improves from \SI{-55}{dB} to \SI{-80}{dB}. The worst case does not improve (\SI{-23}{dB} at \SI{40}{MHz}): it is now entirely $\Delta i_{\mathrm{PASS}} = N s\Cgd v_{in}$, the one path left.}
+  {Low-frequency PSRR improves from \SI{-55}{dB} to \SI{-80}{dB}. The worst case does not improve (\SI{-22}{dB} at \SI{40}{MHz}): it is now entirely $\Delta i_{\mathrm{PASS}} = N s\Cgd v_{in}$, the one path left.}
 
 \stepslide{Step 3: cancel $N\cdot\Cgd$ with one capacitor at node $r$}
   {10_stage3a_schem.png}{3}
   {$C_N$ from $\Vin$ to $r$ supplies $sC_N v_{in}$ to node $g$ through common-gate $M_C$. With $C_N \approx \Cgd$ the $N s\Cgd$ term cancels up to $f_{\mathrm{ceil}} \approx g_{m,C}/(2\pi C_N)$.}
 
-\stepslide{Neutralization stalls at \SI{-31.4}{dB}: tracking bandwidth runs out}
+\stepslideB{Neutralization stalls at \SI{-31.3}{dB}: tracking bandwidth runs out}
   {11_stage3a_plots.png}{3}
   {Above \SI{30}{MHz} the tracking loop loses gain and $v_r$ departs from $v_{out}$. Reaching \SI{-40}{dB} by simply raising $g_{m,C}$ would need about \SI{770}{\micro A}, over two and a half times the budget.}
+  {oct_power_speed.png}{\textbf{Trade 3:} speed would cost \SI{770}{\micro A}. Not affordable.}
 
 % -----------------------------------------------------------------------------
 \begin{frame}{The last 9\,dB: three changes at zero extra current}
   \small Instead of raising $g_{m,C}$ with current, shrink $C_N$ and reclaim tracking bandwidth already paid for ($f_{\mathrm{ceil}} \approx g_{m,C}/(2\pi C_N)$):\par
   \vspace{0.1cm}
   \centering
-  \includegraphics[width=\textwidth,height=0.50\textheight,keepaspectratio]{12b_lever_waterfall.png}\par
+  \figbadge{12b_lever_waterfall.png}{0.50}{oct_levers.png}{\textbf{Trades 4--6:} supply, power and linearity spent for speed and gain.}\par
   \vfill
   \raggedright\scoreboard{4}\par\vspace{0.1cm}
   \small Worst of 12 conditions. The changes are applied one at a time to the Stage-3 circuit; the last bar is the remaining final sizing and real-transistor bias. Details in backup.\par
@@ -236,13 +312,15 @@
   \vfill
 \end{frame}
 
-\figslide{$C_{FF}$ and $R_G$ keep the loop stable from 0 to \SI{10}{mA}}
+\figslideB{$C_{FF}$ and $R_G$ keep the loop stable from 0 to \SI{10}{mA}}
   {14_cff_rg.png}
   {$C_{FF} = \SI{8}{pF}$ sets $\beta \to 1$ above \SI{110}{kHz}: load step $\pm\SI{16.8}{mV}$, noise $18.5\ \mathrm{nV}/\sqrt{\mathrm{Hz}}$. $R_G = \SI{36}{k\ohm}$ keeps the gate pole above $f_u$ at light load: PM $\ge 48.9^\circ$.}
+  {oct_comp.png}{\textbf{Trade 7:} \SI{20.7}{\micro A} in $R_G$ for speed; $C_{FF}$ for noise.}
 
-\figslide{A hidden positive-feedback loop in the bias, found and removed}
+\figslideB{A hidden positive-feedback loop in the bias, found and removed}
   {backup2_bias_trap.png}
   {Symptom: the first transistor-level bias collapsed DC loop gain to \SI{43.7}{dB} at $-180^\circ$. Cause: with $v_{out}/v_{od} \approx \SI{450}{V/V}$, the $\Vout$-derived bias closed a loop with $T_{\mathrm{pos}} \approx 71$. Fix: a long-channel ($L = \SI{1.08}{\micro m}$) cascode referenced to $\Vout$ restores \SIrange{73.6}{93.4}{dB} at $0^\circ$ across all conditions.}
+  {oct_swing_gain.png}{\textbf{Trade 8:} cascode headroom for loop gain.}
 
 \figslide{Start-up from \SI{0}{V} in all 18 cases}
   {16_startup_real.png}
@@ -273,6 +351,29 @@
   \end{tabular}\par
   \vspace{0.25cm}
   \raggedright\footnotesize LTspice, 180-nm BSIM3 typical models, \SI{27}{\celsius}. All bias generated by transistors; 29/29 active devices saturated at \SI{1.71}{V}, \SI{10}{mA}. PSRR, $I_Q$ and capacitance were tuned to the limit at this single condition.
+\end{frame}
+
+% -----------------------------------------------------------------------------
+\begin{frame}{What it buys: $188\times$ less PLL jitter than a conventional LDO}
+  \centering
+  \includegraphics[width=\textwidth,height=0.50\textheight,keepaspectratio]{jitter_vs_ldo.png}\par
+  \vfill
+  \raggedright\scriptsize
+  \begin{itemize}\setlength{\itemsep}{1pt}
+    \item $DJ_{pp} = k_n\,a\,|\mathrm{PSRR}(f)| \,/\, \bigl(\pi\sqrt{f^2+f_{BW}^2}\bigr)$ for a $a=\SI{10}{mV}$ rail tone. $k_n$ is the VCO pushing $(\Delta f/f_0)/\Delta V$, so $f_0$ cancels out. VCO pushing is the median of 10 published LC VCOs [8]--[17]: $k_n = 0.86\,\%/\mathrm{V}$ (bands: IQR 0.40--1.49). PLL bandwidth is \SI{2}{MHz} [19]; the ratio is $89$--$249\times$ over 0.46--\SI{13}{MHz} [20], [21].
+    \item Prior-art LDOs use their published PSR at their reported frequencies only, so their bars are lower bounds. Three of them (El-Nozahi, Choe with \si{\micro F} external capacitors; Iriarte) reach lower worst-case jitter. The large gain is over the conventional LDO under the same \SI{1}{nF}, \SI{300}{\micro A} budget.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Positioning: $-40$\,dB to \SI{10}{GHz}, \SI{51}{mV} dropout, on-chip only}
+  \centering
+  \includegraphics[width=\textwidth,height=0.60\textheight,keepaspectratio]{positioning.png}\par
+  \vfill
+  \raggedright\footnotesize
+  \begin{itemize}\setlength{\itemsep}{1pt}
+    \item The only point at or beyond $-40$\,dB across the full band, with 3--$6\times$ lower dropout than the prior art and on-chip capacitance only.
+    \item Caveat: the prior art is measured silicon over its reported range; this work is a TT, \SI{27}{\celsius} simulation (Limitations, next slide).
+  \end{itemize}
 \end{frame}
 
 % -----------------------------------------------------------------------------
@@ -315,7 +416,7 @@
     \begin{column}{0.30\textwidth}
       \centering
       \includegraphics[width=\linewidth,height=0.62\textheight,keepaspectratio]{deliv_report_p1.png}\par
-      \vspace{0.1cm}\footnotesize Report (7 pages)
+      \vspace{0.1cm}\footnotesize Report (11 pages)
     \end{column}
     \begin{column}{0.66\textwidth}
       \centering
@@ -333,16 +434,39 @@
 \end{frame}
 
 % -----------------------------------------------------------------------------
-\begin{frame}{References}
-  \footnotesize
-  \begin{enumerate}\setlength{\itemsep}{4pt}
+\begin{frame}{References: LDO prior art}
+  \scriptsize
+  \begin{enumerate}\setlength{\itemsep}{3pt}
     \item[{[1]}] M.~El-Nozahi \emph{et al.}, ``High PSR low drop-out regulator with feed-forward ripple cancellation technique,'' \emph{IEEE JSSC}, vol.~45, no.~3, pp.~565--577, 2010.
     \item[{[2]}] C.-J.~Park, M.~Onabajo, and J.~Silva-Mart\'inez, ``External capacitor-less low drop-out regulator with 25 dB superior power supply rejection in the 0.4--4 MHz range,'' \emph{IEEE JSSC}, vol.~49, no.~2, pp.~486--501, 2014.
     \item[{[3]}] S.~Iriarte and A.~Marinas, ``High power supply rejection ratio (PSRR) and low dropout regulator,'' U.S.\ Patent 8\,928\,296 B2, 2015.
     \item[{[4]}] Y.~Lim \emph{et al.}, ``An external capacitorless low-dropout regulator with high PSR at all frequencies from 10 kHz to 1 GHz using an adaptive supply-ripple cancellation technique,'' \emph{IEEE JSSC}, vol.~53, no.~9, pp.~2675--2685, 2018.
     \item[{[5]}] J.-G.~Lee and H.-S.~Kim, ``A fully integrated, domino-like-buffered LDO regulator with high power-supply rejection across the full frequency spectrum,'' \emph{IEEE JSSC}, vol.~59, no.~12, pp.~4088--4100, 2024.
     \item[{[6]}] Y.-J.~Choe, H.~Nam, and J.-D.~Park, ``A low-dropout regulator with PSRR enhancement through feed-forward ripple cancellation technique in 65 nm CMOS process,'' \emph{Electronics}, vol.~9, no.~1, p.~146, 2020.
+    \item[{[7]}] B.~Razavi, \emph{Design of Analog CMOS Integrated Circuits}, 2nd ed. New York: McGraw-Hill, 2017.
   \end{enumerate}
+\end{frame}
+
+\begin{frame}{References: VCO pushing and PLL bandwidth data}
+  \tiny
+  \begin{enumerate}\setlength{\itemsep}{-1pt}
+    \item[{[8]}] R.~S.~Rana, X.~D.~Zhou, and Y.~Lian, ``An optimized 2.4\,GHz CMOS LC-tank VCO with 0.55\%/V frequency pushing and 516\,MHz tuning range,'' in \emph{Proc.\ IEEE ISCAS}, 2005, pp.~4811--4814.
+    \item[{[9]}] A.~Harney and G.~Wawrzola, ``Power management design for PLLs,'' \emph{Analog Dialogue}, vol.~45-09, Analog Devices, Sep.\ 2011.
+    \item[{[10]}] M.~Babaie and R.~B.~Staszewski, ``A class-F CMOS oscillator,'' \emph{IEEE JSSC}, vol.~48, no.~12, pp.~3120--3133, 2013.
+    \item[{[11]}] L.~Fanori and P.~Andreani, ``Class-D CMOS oscillators,'' \emph{IEEE JSSC}, vol.~48, no.~12, pp.~3105--3119, 2013.
+    \item[{[12]}] M.~Babaie and R.~B.~Staszewski, ``An ultra-low phase noise class-F$_2$ CMOS oscillator with 191\,dBc/Hz FoM and long-term reliability,'' \emph{IEEE JSSC}, vol.~50, no.~3, pp.~679--692, 2015.
+    \item[{[13]}] M.~Garampazzi \emph{et al.}, ``Analysis and design of a 195.6\,dBc/Hz peak FoM P-N class-B oscillator with transformer-based tail filtering,'' \emph{IEEE JSSC}, vol.~50, no.~7, pp.~1657--1668, 2015.
+    \item[{[14]}] M.~Shahmohammadi, M.~Babaie, and R.~B.~Staszewski, ``A 1/f noise upconversion reduction technique for voltage-biased RF CMOS oscillators,'' \emph{IEEE JSSC}, vol.~51, no.~11, pp.~2610--2624, 2016.
+    \item[{[15]}] D.~Murphy, H.~Darabi, and H.~Wu, ``Implicit common-mode resonance in LC oscillators,'' \emph{IEEE JSSC}, vol.~52, no.~3, pp.~812--821, 2017.
+    \item[{[16]}] S.~Hu, F.~Wang, and H.~Wang, ``A transformer-based inverted complementary cross-coupled VCO with a 193.3\,dBc/Hz FoM and 13\,kHz 1/f$^3$ noise corner,'' in \emph{Proc.\ IEEE RFIC}, 2016, pp.~27--30.
+    \item[{[17]}] C.~C.~Lim \emph{et al.}, ``An inverse-class-F CMOS oscillator with intrinsic-high-Q first harmonic and second harmonic resonances,'' \emph{IEEE JSSC}, vol.~53, no.~12, p.~3528, 2018. (Pushing for [10]--[16] taken from its Table~II.)
+    \item[{[18]}] T.~Wu, K.~Mayaram, and U.-K.~Moon, ``An on-chip calibration technique for reducing supply voltage sensitivity in ring oscillators,'' \emph{IEEE JSSC}, vol.~42, no.~4, p.~775, 2007. (Measured-jitter cross-check.)
+    \item[{[19]}] J.~F.~Bulzacchelli \emph{et al.}, ``A 10-Gb/s 5-tap DFE/4-tap FFE transceiver in 90-nm CMOS technology,'' \emph{IEEE JSSC}, vol.~41, no.~12, p.~2885, 2006.
+    \item[{[20]}] A.~L.~S.~Loke \emph{et al.}, ``A versatile 90-nm CMOS charge-pump PLL for SerDes transmitter clocking,'' \emph{IEEE JSSC}, vol.~41, no.~8, pp.~1894--1907, 2006.
+    \item[{[21]}] P.~Chiang \emph{et al.}, ``A 20-Gb/s 0.13-\textmu m CMOS serial link transmitter using an LC-PLL to directly drive the output multiplexer,'' \emph{IEEE JSSC}, vol.~40, no.~4, pp.~1004--1011, 2005.
+  \end{enumerate}
+  \vspace{2pt}
+  {\tiny\color{black!60}Data: \texttt{sim/data/vco\_literature.csv}. Excluded: three sources whose VCO already sits behind a regulator or pushing-cancellation circuit, or which are simulation only.}
 \end{frame}
 
 % -----------------------------------------------------------------------------
