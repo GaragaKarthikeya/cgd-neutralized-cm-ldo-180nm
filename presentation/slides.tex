@@ -11,6 +11,15 @@
 \usefonttheme{professionalfonts}
 \usepackage{amsmath,amssymb,booktabs,graphicx,siunitx}
 \sisetup{detect-all}
+\usepackage[american]{circuitikz}   % full schematic, shared with the report (../report/schematic.tex)
+\usetikzlibrary{backgrounds}
+% One pale colour per design step, used to shade the complete schematic
+\definecolor{stage0}{RGB}{252,243,204}  % Stage 0: 5T-OTA error amplifier
+\definecolor{stepA}{RGB}{214,228,247}  % Step 1: current mirror
+\definecolor{stepB}{RGB}{220,240,216}  % Step 2: VDS tracking
+\definecolor{stepC}{RGB}{252,224,200}  % Step 3: C_N
+\definecolor{stepD}{RGB}{238,220,246}  % Step 4: zero-current changes
+\definecolor{stepE}{RGB}{228,228,228}  % stability (next section)
 
 \setbeamertemplate{navigation symbols}{}
 \setbeamercolor{normal text}{fg=black}
@@ -299,6 +308,66 @@
 \stepslide{\SI{-40.01}{dB} worst case across all 12 conditions, \SI{10}{Hz}--\SI{10}{GHz}}
   {13_stage3b_plots.png}{4}
   {$\Vin \in \{1.71, 1.80, 1.89\}$\,V, $I_L \in \{8, 10\}$\,mA, current-source and resistive loads.}
+
+% -----------------------------------------------------------------------------
+% The complete circuit, shaded by the step that added each part
+\newcommand{\schembox}[5]{% colour, x1, y1, x2, y2
+  \fill[#1,rounded corners=3pt] (#2,#3) rectangle (#4,#5);}
+\begin{frame}{The complete circuit: where each step lives}
+  \def\schemhighlights{%
+    \begin{scope}[on background layer]
+      % All boxes share the same top (6.25) and bottom (-0.3) lines; inner boxes sit inside their block.
+      % Stage 0: 5T-OTA error amplifier (input pair, mirror load, tail)
+      \schembox{stage0}{1.3}{-0.3}{4.75}{6.25}
+      % Step 1: mirror pair M_REF : M_PASS, and the sink that sets I_REF (M_CN, M_DRV)
+      \schembox{stepA}{7.6}{4.75}{11.75}{6.25}
+      \schembox{stepA}{7.6}{-0.3}{9.45}{2.35}
+      % Step 2: cascode M_C and the tracking amplifier
+      \schembox{stepB}{7.6}{2.9}{9.45}{4.1}
+      \schembox{stepB}{12.75}{-0.3}{22.05}{6.25}
+      % Step 3: neutralizing capacitor
+      \schembox{stepC}{6.4}{4.35}{7.4}{6.25}
+      % Step 4: follower bypass C_SH (both sides) and damper R_D C_D
+      \schembox{stepD}{12.85}{2.75}{13.9}{5.0}
+      \schembox{stepD}{21.0}{2.75}{21.95}{5.0}
+      \schembox{stepD}{18.75}{4.45}{19.65}{6.25}
+      % Stability parts (next section): C_FF, R_Z C_Z, R_G
+      \schembox{stepE}{-0.15}{3.7}{0.85}{6.25}
+      \schembox{stepE}{4.85}{-0.3}{5.8}{2.45}
+      \schembox{stepE}{9.05}{5.5}{9.95}{6.25}
+    \end{scope}}
+  \centering
+  \resizebox{\textwidth}{!}{\input{../report/schematic.tex}}\par
+  \vspace{0.25cm}
+  \resizebox{\textwidth}{!}{\setlength{\fboxsep}{2pt}%
+    \colorbox{stage0}{0: 5T-OTA error amp}\enspace
+    \colorbox{stepA}{1: $95\times$ mirror + sink}\enspace
+    \colorbox{stepB}{2: $V_{DS}$ tracking}\enspace
+    \colorbox{stepC}{3: $C_N$}\enspace
+    \colorbox{stepD}{4: $C_{SH}$, $R_D C_D$}\enspace
+    \colorbox{stepE}{Stability: $C_{FF}$, $R_Z C_Z$, $R_G$}}\par
+  \vspace{0.2cm}
+  \raggedright\scriptsize Unshaded: feedback divider $R_T/R_B$, $C_{\mathrm{OUT}}$ and the load. Step 4 also resized $M_{\mathrm{PASS}}$ ($g_m/I_D$ $10\to6.3$). Current-source symbols are real transistors, shown with the bias network and start-up kick on the next slide.
+\end{frame}
+
+% -----------------------------------------------------------------------------
+\begin{frame}{The rest of the circuit: bias network and start-up kick}
+  \centering
+  \begin{minipage}[b]{0.68\textwidth}\centering
+    \resizebox{\linewidth}{!}{\input{bias_ckt.tex}}
+  \end{minipage}\hfill
+  \begin{minipage}[b]{0.27\textwidth}\centering
+    \resizebox{\linewidth}{!}{\input{../report/startup_ckt.tex}}\par
+    \vspace{2pt}{\fontsize{5}{6}\selectfont Start-up kick (powered from $V_{\mathrm{IN}}$)}
+  \end{minipage}\par
+  \vspace{0.35cm}
+  \raggedright\footnotesize
+  \begin{itemize}\setlength{\itemsep}{2pt}
+    \item \textbf{Bias:} every current comes from $V_{\mathrm{REF}} = \SI{0.5}{V}$ on NMOS gates (\SI{0}{pA} drawn) and is mirrored into a PMOS stack referenced to $\Vout$. The long-$L$ (\SI{1.08}{\micro m}) cascodes $M_{\mathrm{BN1C,2C}}$, $M_{\mathrm{BP2C}}$, $M_{\mathrm{TAILC}}$ keep the hidden positive loop below 1 (slide 22).
+    \item \textbf{Start-up:} while $\Vout$ is low, $k$ is high and $M_{KU}$, $M_{KU2}$ charge OD and $V_{\mathrm{CN}}$. Above $\Vout \approx \SI{1.05}{V}$ they turn off ($<\SI{2}{pA}$).
+    \item Together with slide 18, this shows all 34 transistors.
+  \end{itemize}
+\end{frame}
 
 % -----------------------------------------------------------------------------
 % Part 4: making it a real circuit

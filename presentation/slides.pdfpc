@@ -3,7 +3,7 @@
  "duration": 30,
  "disableMarkdown": false,
  "noteFontSize": 20,
- "endSlide": 27,
+ "endSlide": 29,
  "pages": [
   {
    "idx": 0,
@@ -51,7 +51,7 @@
    "overlay": 0,
    "forcedOverlay": false,
    "hidden": false,
-   "note": "**[6]  move on at 24:30**\n\n- Each step **buys PSRR by spending something** on Razavi's analog design octagon.\n- You'll see a small badge on each step slide naming its trade.\n- Don't read the list. Just point out the theme: mostly power or headroom traded for speed and gain, and input/output impedance is the one corner I never used.\n"
+   "note": "**[6]  move on at 24:45**\n\n- Each step **buys PSRR by spending something** on Razavi's analog design octagon.\n- You'll see a small badge on each step slide naming its trade.\n- Don't read the list. Just point out the theme: mostly power or headroom traded for speed and gain, and input/output impedance is the one corner I never used.\n"
   },
   {
    "idx": 6,
@@ -59,7 +59,7 @@
    "overlay": 0,
    "forcedOverlay": false,
    "hidden": false,
-   "note": "**[7]  move on at 23:15**\n\n- The leak current formula is the backbone of the talk: i_leak = gm(vin - vg) + gds(vin - vout) + sCgd(vg - vout).\n- Above the loop crossover fu, the loop stops correcting, so the output is just i_leak / (s Cout).\n- Every later step kills one of these three terms.\n"
+   "note": "**[7]  move on at 23:30**\n\n- The leak current formula is the backbone of the talk: i_leak = gm(vin - vg) + gds(vin - vout) + sCgd(vg - vout).\n- Above the loop crossover fu, the loop stops correcting, so the output is just i_leak / (s Cout).\n- Every later step kills one of these three terms.\n"
   },
   {
    "idx": 7,
@@ -67,7 +67,7 @@
    "overlay": 0,
    "forcedOverlay": false,
    "hidden": false,
-   "note": "**[8]  move on at 22:00**\n\n- **Stage 0, the baseline:** at fu = 2.8 MHz the gate error is about -18 dB, and gm(ro||RL) is about +18 dB.\n- They cancel, so PSRR is about **0 dB**: all the ripple passes.\n- Point at the 0 dB peak on the plot, and at the scoreboard at the bottom.\n"
+   "note": "**[8]  move on at 22:15**\n\n- **Stage 0, the baseline:** at fu = 2.8 MHz the gate error is about -18 dB, and gm(ro||RL) is about +18 dB.\n- They cancel, so PSRR is about **0 dB**: all the ripple passes.\n- Point at the 0 dB peak on the plot, and at the scoreboard at the bottom.\n"
   },
   {
    "idx": 8,
@@ -75,7 +75,7 @@
    "overlay": 0,
    "forcedOverlay": false,
    "hidden": false,
-   "note": "**[9]  move on at 20:45**\n\n- **Prior art:** nobody holds -40 dB across the full band. Point at the \"Worst PSR\" column.\n- El-Nozahi and Choe look strong, but they use **uF external caps** and only report up to 10 MHz / 1 GHz.\n- Why not an NMOS pass device: its gate would need about 2.1 V, more than 1.71 V, so a charge pump. And 310 mV leaves no room for an isolator.\n- **My starting point:** Iriarte's VDS-matched mirror. I replace Park's active Cgd amplifier with one passive capacitor.\n- Honesty: they're measured silicon; I'm a simulation.\n"
+   "note": "**[9]  move on at 21:15**\n\n- **Prior art:** nobody holds -40 dB across the full band. Point at the \"Worst PSR\" column.\n- El-Nozahi and Choe look strong, but they use **uF external caps** and only report up to 10 MHz / 1 GHz.\n- Why not an NMOS pass device: its gate would need about 2.1 V, more than 1.71 V, so a charge pump. And 310 mV leaves no room for an isolator.\n- **My starting point:** Iriarte's VDS-matched mirror. I replace Park's active Cgd amplifier with one passive capacitor.\n- Honesty: they're measured silicon; I'm a simulation.\n"
   },
   {
    "idx": 9,
@@ -83,7 +83,7 @@
    "overlay": 0,
    "forcedOverlay": false,
    "hidden": false,
-   "note": "**[10]  move on at 19:45**\n\n- **Step 1:** make the pass device a **95x current mirror** of M_REF.\n- M_REF sits on a high-impedance sink, so its V_SG is fixed and vg follows vin. The gm term disappears.\n- Trade 1: I spend 107 uA on the reference branch to get that speed.\n"
+   "note": "**[10]  move on at 20:15**\n\n- **Step 1:** make the pass device a **95x current mirror** of M_REF.\n- M_REF sits on a high-impedance sink, so its V_SG is fixed and vg follows vin. The gm term disappears.\n- Trade 1: I spend 107 uA on the reference branch to get that speed.\n"
   },
   {
    "idx": 10,
@@ -91,7 +91,7 @@
    "overlay": 0,
    "forcedOverlay": false,
    "hidden": false,
-   "note": "**[11]  move on at 18:45**\n\n- **0 dB -> -23.5 dB** worst case.\n- Two new limits show up:\n  - unequal V_SD on M_REF and M_PASS caps low frequencies at about -55 dB (the gds path);\n  - **N * s * Cgd** now peaks at 36 MHz.\n- -> The next step fixes the first one.\n"
+   "note": "**[11]  move on at 19:15**\n\n- **0 dB -> -23.5 dB** worst case.\n- Two new limits show up:\n  - unequal V_SD on M_REF and M_PASS caps low frequencies at about -55 dB (the gds path);\n  - **N * s * Cgd** now peaks at 36 MHz.\n- -> The next step fixes the first one.\n"
   },
   {
    "idx": 11,
@@ -99,7 +99,7 @@
    "overlay": 0,
    "forcedOverlay": false,
    "hidden": false,
-   "note": "**[12]  move on at 17:45**\n\n- **Step 2:** a tracking amplifier drives cascode M_C so that **v_r = v_out**.\n- Both devices then see the same V_SD, so the gds term cancels.\n- Trade 2: M_C is stacked inside the 310 mV headroom.\n"
+   "note": "**[12]  move on at 18:15**\n\n- **Step 2:** a tracking amplifier drives cascode M_C so that **v_r = v_out**.\n- Both devices then see the same V_SD, so the gds term cancels.\n- Trade 2: M_C is stacked inside the 310 mV headroom.\n"
   },
   {
    "idx": 12,
@@ -107,7 +107,7 @@
    "overlay": 0,
    "forcedOverlay": false,
    "hidden": false,
-   "note": "**[13]  move on at 16:45**\n\n- Low frequencies improve from **-55 to -80 dB**.\n- **The worst case doesn't improve** (-22 dB at 40 MHz). That's expected: what's left is purely N * s * Cgd * vin, the one remaining path.\n- It's a clean diagnosis: only one term is left to fight.\n"
+   "note": "**[13]  move on at 17:15**\n\n- Low frequencies improve from **-55 to -80 dB**.\n- **The worst case doesn't improve** (-22 dB at 40 MHz). That's expected: what's left is purely N * s * Cgd * vin, the one remaining path.\n- It's a clean diagnosis: only one term is left to fight.\n"
   },
   {
    "idx": 13,
@@ -115,7 +115,7 @@
    "overlay": 0,
    "forcedOverlay": false,
    "hidden": false,
-   "note": "**[14]  move on at 15:30**\n\n- **Step 3, the key idea:** one capacitor C_N from Vin to node r.\n- It injects s C_N vin into node g through common-gate M_C, opposite in sign to the Cgd current. With C_N about Cgd, they cancel.\n- It's passive: zero current, no amplifier bandwidth limit, **except** that the cancellation works only up to f_ceil = gm,C / (2 pi C_N).\n"
+   "note": "**[14]  move on at 16:00**\n\n- **Step 3, the key idea:** one capacitor C_N from Vin to node r.\n- It injects s C_N vin into node g through common-gate M_C, opposite in sign to the Cgd current. With C_N about Cgd, they cancel.\n- It's passive: zero current, no amplifier bandwidth limit, **except** that the cancellation works only up to f_ceil = gm,C / (2 pi C_N).\n"
   },
   {
    "idx": 14,
@@ -123,7 +123,7 @@
    "overlay": 0,
    "forcedOverlay": false,
    "hidden": false,
-   "note": "**[15]  move on at 14:15**\n\n- The 40 MHz peak is gone, but the result **stalls at -31.3 dB**.\n- Above about 30 MHz the tracking loop runs out of gain, so v_r drifts away from v_out.\n- The brute-force fix, raising gm,C with current, would need about **770 uA, 2.5x the whole budget**. Trade 3: rejected.\n- -> So how do I get 9 dB for free?\n"
+   "note": "**[15]  move on at 14:45**\n\n- The 40 MHz peak is gone, but the result **stalls at -31.3 dB**.\n- Above about 30 MHz the tracking loop runs out of gain, so v_r drifts away from v_out.\n- The brute-force fix, raising gm,C with current, would need about **770 uA, 2.5x the whole budget**. Trade 3: rejected.\n- -> So how do I get 9 dB for free?\n"
   },
   {
    "idx": 15,
@@ -131,7 +131,7 @@
    "overlay": 0,
    "forcedOverlay": false,
    "hidden": false,
-   "note": "**[16]  move on at 12:45**\n\n- **Shrink C_N instead of raising gm,C**: f_ceil = gm,C / (2 pi C_N).\n- Change 1: pass gm/Id 10 -> 6.3. Smaller device, half the Cgd, so C_N 1.0 -> 0.62 pF. Costs dropout: 25 -> 51 mV (limit is 300).\n- Change 2: AC-bypass the followers. Frees 30 uA, which goes to the tracking pair (60 -> 100 uA).\n- Change 3: drop the degeneration resistor for mid-band gain, and add an R_D C_D damper for a 350 MHz peak.\n- **Zero extra current: -31.3 -> -40.01 dB.** This is the design insight of the project.\n- (Q: details -> backup page 30.)\n"
+   "note": "**[16]  move on at 13:30**\n\n- **Shrink C_N instead of raising gm,C**: f_ceil = gm,C / (2 pi C_N).\n- Change 1: pass gm/Id 10 -> 6.3. Smaller device, half the Cgd, so C_N 1.0 -> 0.62 pF. Costs dropout: 25 -> 51 mV (limit is 300).\n- Change 2: AC-bypass the followers. Frees 30 uA, which goes to the tracking pair (60 -> 100 uA).\n- Change 3: drop the degeneration resistor for mid-band gain, and add an R_D C_D damper for a 350 MHz peak.\n- **Zero extra current: -31.3 -> -40.01 dB.** This is the design insight of the project.\n- (Q: details -> backup page 32.)\n"
   },
   {
    "idx": 16,
@@ -139,7 +139,7 @@
    "overlay": 0,
    "forcedOverlay": false,
    "hidden": false,
-   "note": "**[17]  move on at 11:45**\n\n- The final result: **-40.01 dB worst case** over 12 conditions (1.71/1.8/1.89 V; 8/10 mA; current-source and resistive loads), 10 Hz-10 GHz.\n- The worst point is 347 MHz at 1.89 V, 8 mA. It rolls off to about -65 dB at 10 GHz, because Cout takes over.\n"
+   "note": "**[17]  move on at 12:30**\n\n- The final result: **-40.01 dB worst case** over 12 conditions (1.71/1.8/1.89 V; 8/10 mA; current-source and resistive loads), 10 Hz-10 GHz.\n- The worst point is 347 MHz at 1.89 V, 8 mA. It rolls off to about -65 dB at 10 GHz, because Cout takes over.\n"
   },
   {
    "idx": 17,
@@ -147,7 +147,7 @@
    "overlay": 0,
    "forcedOverlay": false,
    "hidden": false,
-   "note": "**[18]  move on at 11:30**\n\n- So far the ideal pieces. Now: does it survive being a real circuit? Stability, real bias, start-up.\n"
+   "note": "**[18]  move on at 11:45**\n\n- **Pause here and let them see the whole circuit.** Each colour is one step they've just seen:\n  - blue, the 95x mirror (M_REF : M_PASS);\n  - green, V_DS tracking (M_C plus the tracking amplifier on the right);\n  - orange, C_N, one capacitor at node r;\n  - purple, the Step-4 changes (C_SH follower bypass, R_D C_D damper).\n- Unshaded on the left: the conventional error amplifier and driver, which are unchanged.\n- **Grey parts are what comes next:** C_FF, R_Z C_Z and R_G for stability.\n- -> \"And here is what's behind the current-source symbols.\"\n"
   },
   {
    "idx": 18,
@@ -155,7 +155,7 @@
    "overlay": 0,
    "forcedOverlay": false,
    "hidden": false,
-   "note": "**[19]  move on at 10:15**\n\n- **C_FF = 8 pF** across the divider sets beta -> 1 above 110 kHz. fu becomes 20.9 MHz, so the load step is +-16.8 mV, and noise drops from 106 to **18.5 nV/rtHz**.\n- **R_G = 36 kOhm** from Vin to g: at light load M_REF goes subthreshold and the gate pole falls into crossover. R_G sets a floor. Its 20.7 uA isn't mirrored to the output.\n- PM >= **48.9 deg** from 0 to 10 mA (worst case at 1.89 V, 0 mA).\n"
+   "note": "**[19]  move on at 11:00**\n\n- **The rest of the circuit,** so every one of the 34 transistors is on a slide.\n- **Left, bias:** all currents come from V_REF = 0.5 V on NMOS gates (it draws 0 pA). They're mirrored into PMOS diodes referenced to V_OUT (v_bp, v_bpc), plus a V_CN generator. The current-source symbols on the last slide are the transistors on the right (M_TAIL, M_BO, M_BR, M_BTA).\n- The long-L cascodes are what fixed the hidden positive loop: that story is on slide 22.\n- **Right, start-up:** V_OUT = 0 is a stable state, so a V_IN-powered kick charges OD and V_CN, then turns off.\n- Don't read device names. Point at the three blocks and move on.\n"
   },
   {
    "idx": 19,
@@ -163,7 +163,7 @@
    "overlay": 0,
    "forcedOverlay": false,
    "hidden": false,
-   "note": "**[20]  move on at 9:00**\n\n- **A debugging story.** The first transistor-level bias made the loop gain collapse to 43.7 dB at -180 deg.\n- Cause: the bias was derived from Vout, and with vout/vod about 450 that closed a **positive-feedback loop, T_pos about 71**.\n- Fix: a long-channel (L = 1.08 um) cascode referenced to Vout. Loop gain is back to **73.6-93.4 dB at 0 deg** everywhere.\n- Trade 8: headroom for gain.\n"
+   "note": "**[20]  move on at 10:45**\n\n- So far the ideal pieces. Now: does it survive being a real circuit? Stability, real bias, start-up.\n"
   },
   {
    "idx": 20,
@@ -171,7 +171,7 @@
    "overlay": 0,
    "forcedOverlay": false,
    "hidden": false,
-   "note": "**[21]  move on at 8:15**\n\n- The amplifiers run from Vout, so **Vout = 0 is a stable state**. That's why I need a kick.\n- A Vin-powered detector charges both nodes. **18/18 cases** (3 ramps x 2 Vin x 3 loads) settle within 6.3 us.\n- Afterwards the kick devices leak < 2 pA, so there's no effect on PSRR or Iq.\n"
+   "note": "**[21]  move on at 9:30**\n\n- **C_FF = 8 pF** across the divider sets beta -> 1 above 110 kHz. fu becomes 20.9 MHz, so the load step is +-16.8 mV, and noise drops from 106 to **18.5 nV/rtHz**.\n- **R_G = 36 kOhm** from Vin to g: at light load M_REF goes subthreshold and the gate pole falls into crossover. R_G sets a floor. Its 20.7 uA isn't mirrored to the output.\n- PM >= **48.9 deg** from 0 to 10 mA (worst case at 1.89 V, 0 mA).\n"
   },
   {
    "idx": 21,
@@ -179,7 +179,7 @@
    "overlay": 0,
    "forcedOverlay": false,
    "hidden": false,
-   "note": "**[22]  move on at 7:15**\n\n- Every spec met. **Be upfront about the red margins:** PSRR by 0.01 dB, Iq by 2.9 uA, capacitance at exactly 1 nF.\n- That's deliberate: I tuned to the limit at one condition (TT, 27 C). Silicon would need margin (see Limitations).\n- 29/29 devices saturated at 1.71 V, 10 mA; all bias is transistor-generated.\n"
+   "note": "**[22]  move on at 8:15**\n\n- **A debugging story.** The first transistor-level bias made the loop gain collapse to 43.7 dB at -180 deg.\n- Cause: the bias was derived from Vout, and with vout/vod about 450 that closed a **positive-feedback loop, T_pos about 71**.\n- Fix: a long-channel (L = 1.08 um) cascode referenced to Vout. Loop gain is back to **73.6-93.4 dB at 0 deg** everywhere.\n- Trade 8: headroom for gain.\n"
   },
   {
    "idx": 22,
@@ -187,7 +187,7 @@
    "overlay": 0,
    "forcedOverlay": false,
    "hidden": false,
-   "note": "**[23]  move on at 6:00**\n\n- **What the PSRR buys a PLL.** The formula in the text: f0 cancels, so I only need the VCO pushing k_n and the PLL bandwidth.\n- **Both are taken from the literature, not assumed:** the median of 10 measured LC VCOs (0.86 %/V) and a 2 MHz PLL bandwidth (IBM 10 Gb/s).\n- vs the conventional LDO: **8.08 ps -> 43 fs, 188x** (89-249x over the bandwidth range).\n- **Say it plainly:** some prior LDOs come out lower. Jitter is set by PSRR near 1-2 MHz, where uF external caps win. The gain is over the conventional LDO under the same budget.\n"
+   "note": "**[23]  move on at 7:30**\n\n- The amplifiers run from Vout, so **Vout = 0 is a stable state**. That's why I need a kick.\n- A Vin-powered detector charges both nodes. **18/18 cases** (3 ramps x 2 Vin x 3 loads) settle within 6.3 us.\n- Afterwards the kick devices leak < 2 pA, so there's no effect on PSRR or Iq.\n"
   },
   {
    "idx": 23,
@@ -195,7 +195,7 @@
    "overlay": 0,
    "forcedOverlay": false,
    "hidden": false,
-   "note": "**[24]  move on at 5:15**\n\n- **The differentiation:** the only point at or beyond -40 dB **all the way to 10 GHz**, with **51 mV dropout** (3-6x less) and **no external capacitor**.\n- Caveat: prior art is measured silicon over its reported range; this is a TT simulation.\n"
+   "note": "**[24]  move on at 6:45**\n\n- Every spec met. **Be upfront about the red margins:** PSRR by 0.01 dB, Iq by 2.9 uA, capacitance at exactly 1 nF.\n- That's deliberate: I tuned to the limit at one condition (TT, 27 C). Silicon would need margin (see Limitations).\n- 29/29 devices saturated at 1.71 V, 10 mA; all bias is transistor-generated.\n"
   },
   {
    "idx": 24,
@@ -203,7 +203,7 @@
    "overlay": 0,
    "forcedOverlay": false,
    "hidden": false,
-   "note": "**[25]  move on at 4:15**\n\n- Name the limits before someone else does:\n  - dropout traded for Cgd;\n  - C_N mismatch: +-10% gives -36 dB, so it needs a trim bank (backup page 31);\n  - below 1 mA at 1.89 V, PSRR falls to about -20 dB (still stable);\n  - the bias follows V_TH (Iq 228-403 uA for +-25 mV);\n  - TT/27 C only, no corners, Monte Carlo or layout.\n"
+   "note": "**[25]  move on at 5:30**\n\n- **What the PSRR buys a PLL.** The formula in the text: f0 cancels, so I only need the VCO pushing k_n and the PLL bandwidth.\n- **Both are taken from the literature, not assumed:** the median of 10 measured LC VCOs (0.86 %/V) and a 2 MHz PLL bandwidth (IBM 10 Gb/s).\n- vs the conventional LDO: **8.08 ps -> 43 fs, 188x** (89-249x over the bandwidth range).\n- **Say it plainly:** some prior LDOs come out lower. Jitter is set by PSRR near 1-2 MHz, where uF external caps win. The gain is over the conventional LDO under the same budget.\n"
   },
   {
    "idx": 25,
@@ -211,7 +211,7 @@
    "overlay": 0,
    "forcedOverlay": false,
    "hidden": false,
-   "note": "**[26]  move on at 3:30**\n\n- Three takeaways:\n  1. **The idea:** cancel each leak path: mirror for gm, VDS tracking for gds, one passive cap for Cgd.\n  2. **The result:** -40.01 dB, 10 Hz-10 GHz, 297 uA, 1 nF.\n  3. **The insight:** the last 9 dB came from reallocating current, not adding it (770 uA avoided).\n"
+   "note": "**[26]  move on at 4:45**\n\n- **The differentiation:** the only point at or beyond -40 dB **all the way to 10 GHz**, with **51 mV dropout** (3-6x less) and **no external capacitor**.\n- Caveat: prior art is measured silicon over its reported range; this is a TT simulation.\n"
   },
   {
    "idx": 26,
@@ -219,7 +219,7 @@
    "overlay": 0,
    "forcedOverlay": false,
    "hidden": false,
-   "note": "**[27]  move on at 3:00**\n\n- Report (11 pages), LTspice schematic, gm/Id design sheet, scripts. Everything is regenerated from one design file. GitHub link at the bottom.\n- **\"Thank you, happy to take questions.\"**\n\n\n---\n**Q&A jumps** (g + page): zero-current details **30** - C_N mismatch **31** - Bode/PM **32** - operating point **33** - prior art **9** - stability **19**\n"
+   "note": "**[27]  move on at 4:00**\n\n- Name the limits before someone else does:\n  - dropout traded for Cgd;\n  - C_N mismatch: +-10% gives -36 dB, so it needs a trim bank (backup page 33);\n  - below 1 mA at 1.89 V, PSRR falls to about -20 dB (still stable);\n  - the bias follows V_TH (Iq 228-403 uA for +-25 mV);\n  - TT/27 C only, no corners, Monte Carlo or layout.\n"
   },
   {
    "idx": 27,
@@ -227,7 +227,7 @@
    "overlay": 0,
    "forcedOverlay": false,
    "hidden": false,
-   "note": "**[28]  backup**\n\n- Only if asked. Prior-art LDO references.\n"
+   "note": "**[28]  move on at 3:30**\n\n- Three takeaways:\n  1. **The idea:** cancel each leak path: mirror for gm, VDS tracking for gds, one passive cap for Cgd.\n  2. **The result:** -40.01 dB, 10 Hz-10 GHz, 297 uA, 1 nF.\n  3. **The insight:** the last 9 dB came from reallocating current, not adding it (770 uA avoided).\n"
   },
   {
    "idx": 28,
@@ -235,7 +235,7 @@
    "overlay": 0,
    "forcedOverlay": false,
    "hidden": false,
-   "note": "**[29]  backup**\n\n- Only if asked. Sources for VCO pushing and PLL bandwidth, with three exclusions explained at the bottom. Data: sim/data/vco_literature.csv.\n"
+   "note": "**[29]  move on at 3:00**\n\n- Report (11 pages), LTspice schematic, gm/Id design sheet, scripts. Everything is regenerated from one design file. GitHub link at the bottom.\n- **\"Thank you, happy to take questions.\"**\n\n\n---\n**Q&A jumps** (g + page): zero-current details **32** - C_N mismatch **33** - Bode/PM **34** - operating point **35** - full schematic **18** - bias/start-up **19** - prior art **9** - stability **21**\n"
   },
   {
    "idx": 29,
@@ -243,7 +243,7 @@
    "overlay": 0,
    "forcedOverlay": false,
    "hidden": false,
-   "note": "**[30]  backup**\n\n- **Backup: the three zero-current changes**, numbers side by side.\n- Likely Q: \"Why not just add current?\" Because 770 uA is needed vs the 300 uA budget. Reallocating 30 uA from the followers did it.\n\n\n---\n**Q&A jumps** (g + page): zero-current details **30** - C_N mismatch **31** - Bode/PM **32** - operating point **33** - prior art **9** - stability **19**\n"
+   "note": "**[30]  backup**\n\n- Only if asked. Prior-art LDO references.\n"
   },
   {
    "idx": 30,
@@ -251,7 +251,7 @@
    "overlay": 0,
    "forcedOverlay": false,
    "hidden": false,
-   "note": "**[31]  backup**\n\n- **Backup: C_N sensitivity.** 0.62 pF balances Cgd(V_SD) between 1.71 and 1.89 V.\n- +-10% gives -36 dB worst case. A 3-bit trim (40 fF LSB) would recover it.\n\n\n---\n**Q&A jumps** (g + page): zero-current details **30** - C_N mismatch **31** - Bode/PM **32** - operating point **33** - prior art **9** - stability **19**\n"
+   "note": "**[31]  backup**\n\n- Only if asked. Sources for VCO pushing and PLL bandwidth, with three exclusions explained at the bottom. Data: sim/data/vco_literature.csv.\n"
   },
   {
    "idx": 31,
@@ -259,7 +259,7 @@
    "overlay": 0,
    "forcedOverlay": false,
    "hidden": false,
-   "note": "**[32]  backup**\n\n- **Backup: loop gain, PM, line step.** T0 73.6-93.4 dB, fu 20.9 MHz, PM min 48.9 deg, line step -0.35/+0.51 mV.\n\n\n---\n**Q&A jumps** (g + page): zero-current details **30** - C_N mismatch **31** - Bode/PM **32** - operating point **33** - prior art **9** - stability **19**\n"
+   "note": "**[32]  backup**\n\n- **Backup: the three zero-current changes**, numbers side by side.\n- Likely Q: \"Why not just add current?\" Because 770 uA is needed vs the 300 uA budget. Reallocating 30 uA from the followers did it.\n\n\n---\n**Q&A jumps** (g + page): zero-current details **32** - C_N mismatch **33** - Bode/PM **34** - operating point **35** - full schematic **18** - bias/start-up **19** - prior art **9** - stability **21**\n"
   },
   {
    "idx": 32,
@@ -267,7 +267,23 @@
    "overlay": 0,
    "forcedOverlay": false,
    "hidden": false,
-   "note": "**[33]  backup**\n\n- **Backup: operating point** at the worst headroom corner (1.71 V, 10 mA). Everything saturated, kick devices off.\n- Iq breakdown: mirror reference 106.5 + tracking pair 99.7 + error amp 47.5 + R_G 20.7 + rest = 297.1 uA.\n\n\n---\n**Q&A jumps** (g + page): zero-current details **30** - C_N mismatch **31** - Bode/PM **32** - operating point **33** - prior art **9** - stability **19**\n"
+   "note": "**[33]  backup**\n\n- **Backup: C_N sensitivity.** 0.62 pF balances Cgd(V_SD) between 1.71 and 1.89 V.\n- +-10% gives -36 dB worst case. A 3-bit trim (40 fF LSB) would recover it.\n\n\n---\n**Q&A jumps** (g + page): zero-current details **32** - C_N mismatch **33** - Bode/PM **34** - operating point **35** - full schematic **18** - bias/start-up **19** - prior art **9** - stability **21**\n"
+  },
+  {
+   "idx": 33,
+   "label": "34",
+   "overlay": 0,
+   "forcedOverlay": false,
+   "hidden": false,
+   "note": "**[34]  backup**\n\n- **Backup: loop gain, PM, line step.** T0 73.6-93.4 dB, fu 20.9 MHz, PM min 48.9 deg, line step -0.35/+0.51 mV.\n\n\n---\n**Q&A jumps** (g + page): zero-current details **32** - C_N mismatch **33** - Bode/PM **34** - operating point **35** - full schematic **18** - bias/start-up **19** - prior art **9** - stability **21**\n"
+  },
+  {
+   "idx": 34,
+   "label": "35",
+   "overlay": 0,
+   "forcedOverlay": false,
+   "hidden": false,
+   "note": "**[35]  backup**\n\n- **Backup: operating point** at the worst headroom corner (1.71 V, 10 mA). Everything saturated, kick devices off.\n- Iq breakdown: mirror reference 106.5 + tracking pair 99.7 + error amp 47.5 + R_G 20.7 + rest = 297.1 uA.\n\n\n---\n**Q&A jumps** (g + page): zero-current details **32** - C_N mismatch **33** - Bode/PM **34** - operating point **35** - full schematic **18** - bias/start-up **19** - prior art **9** - stability **21**\n"
   }
  ]
 }

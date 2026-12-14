@@ -1,0 +1,64 @@
+% Real-transistor bias network (powered from VOUT) and the transistors behind the
+% current-source symbols of the signal-path schematic. Topology from design/NCM_LDO.net.
+\begin{circuitikz}[line width=.6pt,font=\fontsize{8}{9}\selectfont]
+\ctikzset{bipoles/length=.85cm,transistors/scale=1.0,tripoles/mos style/arrows,tripoles/pmos style/nocircle}
+\draw[line width=.85pt] (-.2,6.0) node[left]{$V_{\rm OUT}$} -- (17.9,6.0);
+\draw[line width=.85pt] (-.2,-.6) -- (17.9,-.6); \draw (9.0,-.6) node[ground]{};
+% ---- branch 1: M_BP0 (diode) / M_BN1C / M_BN1 -> v_bp
+\node[pmos] (bp0) at (1.6,5.0) {};
+\draw (bp0.S) -- (1.6,6.0); \fill (1.6,6.0) circle(1pt);
+\draw (bp0.D) -- (1.6,3.95) coordinate(vbp); \fill (vbp) circle(1pt);
+\draw (bp0.G) -- ++(-.3,0) |- (vbp);
+\node[right] at (1.6,3.95){$v_{bp}$};
+\node[nmos] (bn1c) at (1.6,2.85) {};
+\draw (bn1c.D) -- (vbp); \draw (bn1c.G) -- ++(-.25,0) node[left]{$V_{\rm CN}$};
+\node[nmos] (bn1) at (1.6,1.0) {};
+\draw (bn1c.S) -- (bn1.D); \draw (bn1.G) -- ++(-.25,0) node[left]{$V_{\rm REF}$};
+\draw (bn1.S) -- (1.6,-.6);
+\node[right] at (1.85,5.35){M$_{\rm BP0}$}; \node[right] at (1.85,2.65){M$_{\rm BN1C}$}; \node[right] at (1.85,.8){M$_{\rm BN1}$};
+% ---- branch 2: M_BPC (diode) / M_BN2C / M_BN2 -> v_bpc
+\node[pmos] (bpc) at (5.0,5.0) {};
+\draw (bpc.S) -- (5.0,6.0); \fill (5.0,6.0) circle(1pt);
+\draw (bpc.D) -- (5.0,3.95) coordinate(vbpc); \fill (vbpc) circle(1pt);
+\draw (bpc.G) -- ++(-.3,0) |- (vbpc);
+\node[right] at (5.0,3.95){$v_{bpc}$};
+\node[nmos] (bn2c) at (5.0,2.85) {};
+\draw (bn2c.D) -- (vbpc); \draw (bn2c.G) -- ++(-.25,0) node[left]{$V_{\rm CN}$};
+\node[nmos] (bn2) at (5.0,1.0) {};
+\draw (bn2c.S) -- (bn2.D); \draw (bn2.G) -- ++(-.25,0) node[left]{$V_{\rm REF}$};
+\draw (bn2.S) -- (5.0,-.6);
+\node[right] at (5.25,5.35){M$_{\rm BPC}$}; \node[right] at (5.25,2.65){M$_{\rm BN2C}$}; \node[right] at (5.25,.8){M$_{\rm BN2}$};
+% ---- branch 3: M_BP2 / M_BP2C -> V_CN, loaded by R_BCN + M_BCN (diode), filtered by C_CN
+\node[pmos] (bp2) at (8.4,5.0) {};
+\draw (bp2.S) -- (8.4,6.0); \fill (8.4,6.0) circle(1pt);
+\draw (bp2.G) -- ++(-.25,0) node[left]{$v_{bp}$};
+\node[pmos] (bp2c) at (8.4,3.4) {};
+\draw (bp2.D) -- (bp2c.S); \draw (bp2c.G) -- ++(-.25,0) node[left]{$v_{bpc}$};
+\draw (bp2c.D) -- (8.4,2.35) coordinate(vcn); \fill (vcn) circle(1pt);
+\draw (vcn) to[R,l_=$R_{\rm BCN}$] (8.4,1.35);
+\node[nmos] (bcn) at (8.4,.55) {};
+\draw (bcn.D) -- (8.4,1.35); \fill (8.4,1.35) circle(1pt);
+\draw (bcn.G) -- ++(-.3,0) |- (8.4,1.35);
+\draw (bcn.S) -- (8.4,-.6);
+\draw (vcn) -- (9.7,2.35) to[C,l=$C_{\rm CN}$] (9.7,-.6); \fill (9.7,2.35) circle(1pt);
+\draw (9.7,2.35) -- (10.2,2.35) node[right]{$V_{\rm CN}$};
+\node[right] at (8.65,5.35){M$_{\rm BP2}$}; \node[right] at (8.65,3.75){M$_{\rm BP2C}$}; \node[right] at (8.65,.35){M$_{\rm BCN}$};
+% ---- transistors behind the current-source symbols
+\node[pmos] (tl) at (12.6,5.0) {};
+\draw (tl.S) -- (12.6,6.0); \fill (12.6,6.0) circle(1pt);
+\draw (tl.G) -- ++(-.25,0) node[left]{$v_{bp}$};
+\node[pmos] (tlc) at (12.6,3.4) {};
+\draw (tl.D) -- (tlc.S); \draw (tlc.G) -- ++(-.25,0) node[left]{$v_{bpc}$};
+\draw (tlc.D) -- (12.6,2.3) node[below]{$I_T$ (OTA tail)};
+\node[right] at (12.85,5.35){M$_{\rm TAIL}$}; \node[right] at (12.85,3.75){M$_{\rm TAILC}$};
+\foreach \x/\nm/\lbl in {14.3/BO/$I_F$, 15.75/BR/$I_F$, 17.2/BTA/$I_{\rm TA}$} {
+  \node[nmos] (s\nm) at (\x,.55) {};
+  \draw (s\nm.S) -- (\x,-.6);
+  \draw (s\nm.D) -- (\x,1.85) node[above]{\lbl};
+  \draw (s\nm.G) -- ++(-.2,0) node[left,font=\fontsize{6}{7}\selectfont]{REF};
+  \node[right,font=\fontsize{7}{8}\selectfont] at (\x,1.6){M$_{\rm \nm}$};
+}
+% block titles
+\node at (5.0,-1.05){Bias network (powered from $V_{\rm OUT}$)};
+\node at (15.0,-1.05){Bias-current transistors};
+\end{circuitikz}

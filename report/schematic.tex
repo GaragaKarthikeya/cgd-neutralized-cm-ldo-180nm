@@ -25,16 +25,16 @@
 \node at (1.75,4.8){M$_{\rm PI1}$}; \node at (4.65,4.8){M$_{\rm PI2}$};
 \node[left] at (2.15,.95){M$_{\rm NL1}$}; \node[right] at (4.25,.95){M$_{\rm NL2}$};
 % ---------------- mirror power stage and driver ----------------
-\draw[line width=.85pt] (6.9,6.4) node[left]{$V_{\rm IN}$} -- (11.0,6.4);
+\draw[line width=.85pt] (6.4,6.4) node[left]{$V_{\rm IN}$} -- (11.0,6.4);
 \node[pmos,xscale=-1] (mref) at (8.6,5.4) {};
 \node[pmos] (mp) at (10.6,5.4) {};
 \draw (mref.S) -- (8.6,6.4); \draw (mp.S) -- (10.6,6.4);
 \draw (mref.G) -- (mp.G); \coordinate (g) at (9.55,5.4); \fill (g) circle(1pt);
 \draw (9.55,6.4) to[R,l_=$R_G$] (g);
-\fill (8.6,6.4) circle(1pt); \fill (9.55,6.4) circle(1pt); \fill (7.4,6.4) circle(1pt);
+\fill (8.6,6.4) circle(1pt); \fill (9.55,6.4) circle(1pt); \fill (6.95,6.4) circle(1pt);
 \coordinate (r) at (8.6,4.4);
 \draw (mref.D) -- (r);
-\draw (7.4,6.4) to[C,l_=$C_N$] (7.4,4.4) -- (r); \fill (r) circle(1pt);
+\draw (6.95,6.4) to[C,l_=$C_N$] (6.95,4.4) -- (r); \fill (r) circle(1pt);
 \node[above left] at (r){$r$};
 \node[pmos] (mc) at (8.6,3.5) {};
 \draw (mc.S) -- (r);
@@ -77,7 +77,7 @@
 \coordinate (gco) at (17.8,4.2); \fill (gco) circle(1pt);
 \draw (gco) -- (19.0,4.2) coordinate(gcr) -- (19.45,4.2) node[right]{GC};
 \fill (gcr) circle(1pt);
-\draw (gcr) to[R,l=$R_D$] (19.0,5.25) to[C,l=$C_D$] (19.0,6.4); \fill (19.0,6.4) circle(1pt);
+\draw (gcr) to[R,l_=$R_D$] (19.0,5.25) to[C,l_=$C_D$] (19.0,6.4); \fill (19.0,6.4) circle(1pt);
 \draw (os) -- (m1.G);
 \coordinate (st) at (16.8,1.8);
 \draw (m1.S) |- (st) -| (m2.S); \fill (st) circle(1pt);
@@ -95,7 +95,9 @@
 \node[left] at (15.55,3.45){M$_{1}$}; \node[right] at (18.05,3.45){M$_{2}$};
 % ground rail and block titles
 \draw[line width=.85pt] (-1.2,-.5) -- (21.6,-.5); \draw (9.7,-.5) node[ground]{};
-\node at (2.6,-1.0){Error amplifier (powered from $V_{\rm OUT}$)};
+\node at (2.6,-1.0){5T-OTA error amplifier (powered from $V_{\rm OUT}$)};
 \node at (9.8,-1.0){Mirror power stage and driver};
 \node at (17.5,-1.0){Tracking amplifier (powered from $V_{\rm OUT}$)};
+% Optional overlay hook: the slides define \schemhighlights to shade each design step; the report leaves it empty.
+\providecommand{\schemhighlights}{}\schemhighlights
 \end{circuitikz}

@@ -7,7 +7,7 @@ A fully integrated, **100% real-transistor-biased** low-dropout regulator in 180
 
 > **Deliverables**  
 > 📄 **IEEE Report:** [`report/report.pdf`](report/report.pdf) ·
-> 🎞️ **29-Slide Beamer Presentation (+4 backup):** [`presentation/slides.pdf`](presentation/slides.pdf) ([`slides.tex`](presentation/slides.tex)) ·
+> 🎞️ **31-Slide Beamer Presentation (+4 backup):** [`presentation/slides.pdf`](presentation/slides.pdf) ([`slides.tex`](presentation/slides.tex)) ·
 > 🔌 **LTspice Schematic:** [`design/NCM_LDO.asc`](design/NCM_LDO.asc) ·
 > 📊 **$g_m/I_D$ Design Sheet:** [`design_sheet/NCM_LDO_Design.xlsx`](design_sheet/NCM_LDO_Design.xlsx) ·
 > ✅ **Verified Metrics:** [`results/specs.json`](results/specs.json)
